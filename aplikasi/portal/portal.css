@@ -1,0 +1,13 @@
+/* Cuma yang khusus portal vendor. Sisanya memakai aplikasi/aset/web.css. */
+main { max-width: 660px; }
+#siapa { margin-left: auto; }
+#pesanan h2 { margin: 0; }
+#status button { margin: 0 8px 8px 0; }
+dialog { border: 1px solid var(--garis); border-radius: 6px; max-width: 360px; }
+#cetak { text-align: center; }
+#qr svg { width: 220px; height: 220px; }
+#cetak .kode { font-size: 18px; font-weight: 700; margin: 0; }
+@media print {
+  body > header, main > :not(dialog), dialog > :not(#cetak) { display: none; }
+  dialog { border: 0; }
+}

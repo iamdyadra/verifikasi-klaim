@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portal vendor part</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/aset/web.css">
+<link rel="stylesheet" href="/vendor/portal.css">
+</head>
+<body data-peran="vendor">
+<header class="atas"><div><strong class="pihak">Portal vendor part</strong><span id="siapa"></span></div></header>
+<main>
+  <p id="pesan" class="pesan" role="status" hidden></p>
+
+  <form id="daftar" class="kartu" hidden>
+    <h1>Daftarkan usaha</h1>
+    <p>Kunci tanda tangan dibuat dan disimpan di browser ini saja. Tidak ada password yang dikirim ke siapa pun.</p>
+    <label>Nama usaha<input name="nama" required maxlength="60"></label>
+    <button class="utama">Daftar</button>
+    <details><summary>Sudah pernah daftar di perangkat lain?</summary>
+      <label>Kunci cadangan<input name="kunci" autocomplete="off"></label>
+      <button type="button" id="pulihkan" class="polos">Pakai kunci ini</button>
+    </details>
+  </form>
+
+  <section id="status" class="kartu" hidden>
+    <h1 id="nama"></h1>
+    <p id="keterangan"></p>
+    <p>Kode usaha, untuk dibacakan ke adjuster:</p>
+    <p id="alamat" class="kode"></p>
+    <button type="button" id="muatUlang" class="utama">Muat ulang pesanan</button>
+    <button type="button" id="cadangkan" class="polos">Unduh kunci cadangan</button>
+  </section>
+
+  <section id="pesanan"></section>
+
+  <dialog id="label">
+    <div id="cetak"><div id="qr"></div><p id="kode" class="kode"></p><p id="barang"></p></div>
+    <p class="redup">Tempel label ini di barangnya. Jangan kirim kodenya lewat chat, karena kode ini bukti barangnya sampai.</p>
+    <button type="button" id="cetakLabel" class="utama">Cetak</button>
+    <button type="button" id="tutup" class="polos">Tutup</button>
+  </dialog>
+</main>
+<script src="/vendor/ethers.js"></script>
+<script src="/vendor/qrcode.js"></script>
+<script src="/vendor/portal.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+node_modules/
+artifacts/
+cache/
+coverage/
+types/
+# Kunci privat dan data klaim jangan pernah masuk git
+rahasia/
+data/
+jaringan-besu/
+jaringan.json
+
+# Catatan internal, jangan diunggah
+Brief.md

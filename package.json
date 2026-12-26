@@ -1,0 +1,33 @@
+{
+  "name": "verifikasi-klaim",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "hardhat test",
+    "mulai": "node skrip/mulai.js",
+    "mulai:besu": "node skrip/mulai.js besu",
+    "besu:siapkan": "node skrip/siapkan-besu.js",
+    "besu:nyala": "docker compose -f jaringan-besu/docker-compose.yml up -d",
+    "besu:mati": "docker compose -f jaringan-besu/docker-compose.yml down",
+    "contoh": "node skrip/contoh.js",
+    "bandingkan": "node skrip/bandingkan.js",
+    "ukur": "node skrip/ukur.js",
+    "uji-web": "node skrip/uji-web.js",
+    "uji-jaringan": "node skrip/uji-jaringan.js"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox-mocha-ethers": "^4.0.0",
+    "hardhat": "^3.25.0",
+    "solc": "^0.8.30"
+  },
+  "dependencies": {
+    "ethers": "^6.18.0",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "qrcode-generator": "^2.0.4"
+  }
+}
