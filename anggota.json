@@ -1,0 +1,6 @@
+{
+  "bengkel": { "nama": "Bengkel", "peran": "bengkel", "port": 3001 },
+  "asuransi-a": { "nama": "Asuransi A", "peran": "asuransi", "port": 3002 },
+  "asuransi-b": { "nama": "Asuransi B", "peran": "asuransi", "port": 3003 },
+  "adjuster": { "nama": "Adjuster", "peran": "adjuster", "port": 3004 }
+}

@@ -4,9 +4,12 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { ethers } from "ethers";
-import { AKAR, ANGGOTA } from "../aplikasi/config.js";
+import { AKAR, ANGGOTA } from "./config.js";
 
 const barisPassword = () => fs.readFileSync(path.join(AKAR, "rahasia/password.txt"), "utf8").trim().split("\n");
+
+// PHP cuma menerima isian berulang kalau namanya diakhiri [].
+const DAFTAR = new Set(["partNama", "partNomor", "partHarga"]);
 
 /** Gambar PNG kecil dengan warna acak, pengganti foto kerusakan. */
 export function gambar(warna = [...crypto.randomBytes(3)]) {
@@ -29,7 +32,7 @@ export async function masuk(id) {
   const password = barisPassword()[Object.keys(ANGGOTA).indexOf(id)].split("password: ")[1];
   const j = await fetch(`${asal}/masuk`, { method: "POST", redirect: "manual", body: new URLSearchParams({ password }) });
   const cookie = j.headers.get("set-cookie")?.split(";")[0];
-  if (!cookie) throw new Error(`Gagal masuk sebagai ${id}. Jalankan npm run mulai dulu.`);
+  if (!cookie) throw new Error(`Gagal masuk sebagai ${id}. Nyalakan Laragon dan blockchain-nya dulu.`);
 
   const minta = async (jalur, opsi = {}) => {
     const r = await fetch(asal + jalur, { redirect: "manual", ...opsi, headers: { cookie } });
@@ -41,14 +44,14 @@ export async function masuk(id) {
     formulir: (jalur, isian) => minta(jalur, { method: "POST", body: new URLSearchParams(isian) }),
     kirim(jalur, isian, berkas = []) {
       const form = new FormData();
-      for (const [n, v] of Object.entries(isian)) for (const satu of [v].flat()) form.append(n, satu);
-      berkas.forEach((b, i) => form.append("berkas", new Blob([b]), `foto-${i + 1}.png`));
+      for (const [n, v] of Object.entries(isian)) for (const satu of [v].flat()) form.append(DAFTAR.has(n) ? `${n}[]` : n, satu);
+      berkas.forEach((b, i) => form.append("berkas[]", new Blob([b]), `foto-${i + 1}.png`));
       return minta(jalur, { method: "POST", body: form });
     },
   };
 }
 
-/** Vendor di portal. Langkahnya sama dengan aplikasi/portal/portal.js, cuma tanpa browser. */
+/** Vendor di portal. Langkahnya sama dengan public/aset/portal.js, cuma tanpa browser. */
 export function vendor() {
   const dompet = ethers.Wallet.createRandom();
   const minta = async (jalur, isi = {}) => {

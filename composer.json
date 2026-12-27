@@ -1,0 +1,13 @@
+{
+  "name": "iamdyadra/verifikasi-klaim",
+  "description": "Web verifikasi klaim perbaikan kendaraan di atas blockchain konsorsium",
+  "type": "project",
+  "require": {
+    "php": ">=8.4",
+    "ext-curl": "*",
+    "ext-gmp": "*",
+    "ext-pdo_sqlite": "*",
+    "kornrunner/keccak": "^1.1",
+    "simplito/elliptic-php": "^1.0"
+  }
+}

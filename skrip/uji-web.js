@@ -2,9 +2,7 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { ethers } from "ethers";
-import { ANGGOTA, bacaJaringan } from "../aplikasi/config.js";
-import { sambung } from "../aplikasi/rantai.js";
-import { buatSinkron } from "../aplikasi/sinkron.js";
+import { ANGGOTA, bacaJaringan, sambung } from "./config.js";
 import { gambar, masuk, vendor } from "./klien.js";
 
 const jaringan = bacaJaringan();
@@ -31,20 +29,18 @@ assert.equal((await fetch("http://localhost:3001/", { redirect: "manual" })).hea
 assert.equal((await fetch("http://localhost:3001/", { redirect: "manual", headers: { cookie: `sesi_3001=1.${"é".repeat(43)}` } })).status, 302);
 lapor("tanpa masuk, atau dengan cookie rusak, diarahkan ke halaman masuk");
 
-// --------------------------------------------- Rentang pencarian blockchain
-{
-  // Node Besu asli menolak rentang lebih dari 5.000 blok. Ditiru di sini supaya tidak perlu menunggu blok sebanyak itu.
-  const dicari = [];
-  const kontrak = {
-    queryFilter: async (_, dari, sampai) => { if (sampai - dari >= 5_000) throw new Error("Invalid params"); dicari.push([dari, sampai]); return []; },
-  };
-  const sinkron = buatSinkron({ kontrak, provider: { getBlockNumber: async () => 12_345 }, jaringan: { ...jaringan, blokAwal: 1 }, dompet: { address: alamat.bengkel } }, { db: null });
-  await sinkron.periksaSemua();
-  assert.equal(dicari[0][0], 1);
-  assert.equal(dicari.at(-1)[1], 12_345);
-  dicari.slice(1).forEach(([dari], i) => assert.equal(dari, dicari[i][1] + 1));
-}
-lapor("jaringan yang sudah lebih dari 5.000 blok tetap bisa dibaca");
+// -------------------------------------------------------- Berkas rahasia
+// Folder project ada di dalam www Laragon, jadi harus dipastikan cuma public/ yang bisa dibuka.
+for (const asal of ["http://localhost:3000", "http://localhost:3001", "http://localhost/GSS_blockchain"])
+  for (const b of ["rahasia/password.txt", "rahasia/rahasia.json", "jaringan.json", "data/web.log", "web/awal.php", ".htaccess", "../rahasia/password.txt", "..%2frahasia%2fpassword.txt"]) {
+    const r = await fetch(`${asal}/${b}`, { redirect: "manual" }).catch(() => null);
+    if (r) assert.notEqual(r.status, 200, `${asal}/${b} bisa dibuka`);
+  }
+lapor("rahasia, database, dan kode program tidak bisa dibuka lewat browser");
+
+const portAsing = await fetch("http://localhost:3001/masuk", { method: "POST", redirect: "manual", headers: { origin: "http://situs-lain.test" }, body: new URLSearchParams({ password: "x" }) });
+assert.equal(portAsing.status, 403);
+lapor("kiriman form dari situs lain ditolak");
 
 // ------------------------------------------------------------ Isian salah
 const isian = (lain = {}) => ({

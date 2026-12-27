@@ -1,0 +1,10 @@
+# Hanya folder public/ yang boleh dibuka lewat Apache. Folder lain tetap ditolak .htaccess di atasnya.
+Require all granted
+Options -Indexes
+DirectoryIndex index.php
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+</IfModule>

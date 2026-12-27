@@ -1,4 +1,4 @@
-/* Cuma yang khusus portal vendor. Sisanya memakai aplikasi/aset/web.css. */
+/* Cuma yang khusus portal vendor. Sisanya memakai web.css. */
 main { max-width: 660px; }
 #siapa { margin-left: auto; }
 #pesanan h2 { margin: 0; }

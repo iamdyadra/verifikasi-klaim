@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { ethers } from "ethers";
-import { AKAR, ANGGOTA, bacaKontrak } from "../aplikasi/config.js";
+import { AKAR, ANGGOTA, bacaKontrak } from "./config.js";
 import { siapkanRahasia } from "./rahasia.js";
 
 const berkas = path.join(AKAR, "jaringan.json");
@@ -12,6 +12,13 @@ const catatanBesu = path.join(AKAR, "jaringan-besu", "kontrak.json");
 /** Ekor bytecode cuma sidik jari kode sumber, yang berubah walau yang diganti hanya komentar. Jadi tidak ikut dibandingkan. */
 const inti = (kode) => kode.slice(0, -2 * (parseInt(kode.slice(-4), 16) + 2));
 const tulis = (tujuan, isi) => fs.writeFileSync(tujuan, JSON.stringify(isi, null, 2));
+
+/** Dipakai waktu simulasi berhenti, supaya web kembali membaca klaim yang tersimpan di Besu. */
+export function kembaliKeBesu() {
+  if (!fs.existsSync(catatanBesu)) return false;
+  fs.copyFileSync(catatanBesu, berkas);
+  return true;
+}
 
 export async function tungguNode(url, batas = 180_000) {
   const mulai = Date.now();

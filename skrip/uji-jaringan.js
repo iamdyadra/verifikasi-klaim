@@ -2,8 +2,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { ethers } from "ethers";
-import { AKAR } from "../aplikasi/config.js";
-import { sambung } from "../aplikasi/rantai.js";
+import { AKAR, sambung } from "./config.js";
 
 const { jaringan, provider, kontrak } = sambung("bengkel");
 if (jaringan.mode !== "besu") throw new Error("Jalankan dulu npm run mulai:besu.");

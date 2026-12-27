@@ -5,8 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { ethers } from "ethers";
-import { bacaKontrak } from "../aplikasi/config.js";
-import { sambung } from "../aplikasi/rantai.js";
+import { bacaKontrak, sambung } from "./config.js";
 
 const acak = () => `0x${crypto.randomBytes(32).toString("hex")}`;
 const ringkas = (nama, ms) => {

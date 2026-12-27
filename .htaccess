@@ -1,3 +1,3 @@
-# Sistem ini jalan lewat Node.js (npm run mulai), bukan lewat Apache Laragon.
-# Semua akses lewat Apache ditolak supaya rahasia/ dan data/ tidak bisa dibuka di browser. Jangan dihapus.
+# Folder ini ada di dalam www Laragon, jadi tanpa berkas ini rahasia/ dan data/ bisa dibuka di browser.
+# Semua akses lewat Apache ditolak. Yang dibuka cuma folder public/, lewat .htaccess di dalamnya. Jangan dihapus.
 Require all denied

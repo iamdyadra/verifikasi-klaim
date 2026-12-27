@@ -8,6 +8,7 @@
   },
   "scripts": {
     "test": "hardhat test",
+    "laragon": "node skrip/laragon.js",
     "mulai": "node skrip/mulai.js",
     "mulai:besu": "node skrip/mulai.js besu",
     "besu:siapkan": "node skrip/siapkan-besu.js",
@@ -17,6 +18,7 @@
     "bandingkan": "node skrip/bandingkan.js",
     "ukur": "node skrip/ukur.js",
     "uji-web": "node skrip/uji-web.js",
+    "uji-php": "node skrip/uji-php.js",
     "uji-jaringan": "node skrip/uji-jaringan.js"
   },
   "devDependencies": {
@@ -26,8 +28,6 @@
   },
   "dependencies": {
     "ethers": "^6.18.0",
-    "express": "^5.3.0",
-    "multer": "^2.5.0",
     "qrcode-generator": "^2.0.4"
   }
 }

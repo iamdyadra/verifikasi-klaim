@@ -3,11 +3,11 @@
 // Yang memeriksa dianggap TIDAK menyimpan salinan sendiri di rancangan 1 sampai 3.
 import crypto from "node:crypto";
 import fs from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { ethers } from "ethers";
-import { sambung } from "../aplikasi/rantai.js";
-import { bukaPenyimpanan } from "../aplikasi/penyimpanan.js";
-import { buatSinkron } from "../aplikasi/sinkron.js";
-import { KIRIM_PART } from "./klien.js";
+import { AKAR, sambung } from "./config.js";
+import { KIRIM_PART, masuk } from "./klien.js";
 
 const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
 const DATA = [
@@ -59,21 +59,31 @@ for (const [nama, r] of Object.entries(PEMBANDING)) {
   hasil[nama] = Object.fromEntries(Object.entries(SERANGAN).map(([s, serang]) => { const b = r.buat(); serang(b, r); return [s, r.periksa(b)]; }));
 }
 
-// Rancangan 4: sistem yang sebenarnya. Database lokal bengkel dirusak, dicek ke blockchain, lalu dipulihkan.
+// Rancangan 4: sistem yang sebenarnya. Database lokal bengkel dirusak langsung, lalu dilihat apakah webnya memberi tahu.
 const rantai = sambung("bengkel");
-const simpan = bukaPenyimpanan(rantai.jaringan.id, "bengkel");
-const sinkron = buatSinkron(rantai, simpan);
-const { db } = simpan;
+const bengkel = await masuk("bengkel");
+const folder = path.join(AKAR, "data", rantai.jaringan.id, "bengkel");
+const lokasi = (hash) => path.join(folder, "berkas", hash);
+const db = new DatabaseSync(path.join(folder, "lokal.db"));
+db.exec("PRAGMA busy_timeout = 5000");
 const klaim = db.prepare("SELECT * FROM klaim WHERE status = 8 LIMIT 1").get();
 if (!klaim) throw new Error("Belum ada klaim terverifikasi. Jalankan npm run contoh dulu.");
 const foto = db.prepare("SELECT hash FROM dokumen WHERE klaim_id = ? AND jenis = 1").get(klaim.id).hash;
-if ((await sinkron.periksaSemua()).length || simpan.periksaBerkas(foto) !== "cocok") throw new Error("Data awal sudah tidak cocok.");
+
+async function halaman(jalur) {
+  const r = await bengkel.buka(jalur);
+  if (r.kode !== 200) throw new Error(`Halaman ${jalur} tidak bisa dibuka (${r.kode}).`);
+  return r.teks;
+}
+// Peringatan di halaman utama menyebut klaim yang tidak sama dengan blockchain.
+const adaBeda = async () => (await halaman("/")).match(/role="alert">[^]*?<\/p>/)?.[0].includes(klaim.id) ?? false;
+const fotoBerubah = async () => (await halaman(`/klaim/${klaim.id}`)).includes("Isi berubah");
+if ((await adaBeda()) || (await fotoBerubah())) throw new Error("Data awal sudah tidak cocok.");
 
 async function coba(rusak, periksa, pulih) {
   rusak();
   try { return await periksa(); } finally { pulih(); }
 }
-const adaBeda = async () => (await sinkron.periksaSemua()).some((b) => b.id === klaim.id);
 const ubahNilai = (n) => db.prepare("UPDATE klaim SET nilai_disetujui = ? WHERE id = ?").run(n, klaim.id);
 const nilaiDiubah = await coba(() => ubahNilai("9000000"), adaBeda, () => ubahNilai(klaim.nilai_disetujui));
 
@@ -87,10 +97,10 @@ async function palsukanVendor() {
   try { await rantai.kontrak.konfirmasiKirim.staticCall(part.klaim_id, part.baris, unit, suratJalan, v, r, s); return false; }
   catch (galat) { if (galat.revert?.name === "TandaTanganTidakSah") return true; throw galat; }
 }
-const isiFoto = fs.readFileSync(simpan.lokasi(foto));
+const isiFoto = fs.readFileSync(lokasi(foto));
 hasil["4. Sistem ini (blockchain)"] = {
   "Nilai persetujuan diubah": nilaiDiubah,
-  "Isi foto diganti": await coba(() => fs.appendFileSync(simpan.lokasi(foto), "x"), () => simpan.periksaBerkas(foto) === "BERUBAH", () => fs.writeFileSync(simpan.lokasi(foto), isiFoto)),
+  "Isi foto diganti": await coba(() => fs.appendFileSync(lokasi(foto), "x"), fotoBerubah, () => fs.writeFileSync(lokasi(foto), isiFoto)),
   // Menghitung ulang hash lokal tidak ada gunanya: pembandingnya ada di node pihak lain.
   "Nilai diubah lalu hash dihitung ulang": nilaiDiubah,
   "Catatan terakhir dihapus": await coba(
@@ -98,7 +108,7 @@ hasil["4. Sistem ini (blockchain)"] = {
     () => db.prepare(`INSERT INTO klaim VALUES (${Object.keys(klaim).map(() => "?").join(",")})`).run(...Object.values(klaim))),
   "Bengkel memalsukan konfirmasi vendor": await palsukanVendor(),
 };
-if (await adaBeda()) throw new Error("Data tidak kembali seperti semula.");
+if ((await adaBeda()) || (await fotoBerubah())) throw new Error("Data tidak kembali seperti semula.");
 
 for (const [nama, baris] of Object.entries(hasil)) {
   console.log(`\n${nama}`);

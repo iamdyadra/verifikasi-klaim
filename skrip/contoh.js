@@ -1,6 +1,6 @@
 // Mengisi data contoh lewat web, sekaligus mengecek alurnya dari ujung ke ujung.
 import assert from "node:assert/strict";
-import { bacaJaringan } from "../aplikasi/config.js";
+import { bacaJaringan } from "./config.js";
 import { gambar, masuk, vendor } from "./klien.js";
 
 const { alamat } = bacaJaringan();

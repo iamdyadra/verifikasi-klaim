@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ethers } from "ethers";
-import { AKAR, ANGGOTA } from "../aplikasi/config.js";
+import { AKAR, ANGGOTA } from "./config.js";
 import { siapkanRahasia } from "./rahasia.js";
 
 const VERSI_BESU = "26.12.0";

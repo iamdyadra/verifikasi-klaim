@@ -4,6 +4,9 @@ title Verifikasi klaim kendaraan
 where node >nul 2>nul || (echo Node.js belum terpasang. Unduh dari https://nodejs.org & pause & exit /b 1)
 if not exist node_modules call npm install || (pause & exit /b 1)
 echo.
+echo  Webnya dijalankan Laragon. Buka Laragon dan klik Start All dulu.
+echo  Berkas ini menyiapkan blockchain-nya:
+echo.
 echo  1. Mode simulasi  (ringan, data hilang kalau ditutup)
 echo  2. Mode Besu      (blockchain konsorsium 4 node, perlu Docker Desktop)
 echo.
