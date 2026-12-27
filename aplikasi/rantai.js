@@ -31,7 +31,7 @@ const PESAN = {
   BukanPihakBerwenang: "Pihak ini tidak berhak melakukan langkah itu.",
   StatusTidakSesuai: "Langkah ini belum bisa atau sudah lewat untuk status klaim sekarang.",
   StatusPartTidakSesuai: "Langkah ini belum bisa atau sudah lewat untuk part itu.",
-  NilaiTidakValid: "Nilainya tidak sah. SPK tidak boleh melebihi estimasi, dan tagihan tidak boleh melebihi SPK.",
+  NilaiTidakValid: "Nilainya tidak sah. SPK tidak boleh melebihi estimasi, dan tagihan tidak boleh melebihi SPK dikurangi part yang dibatalkan.",
   KlaimSudahAda: "Klaim itu sudah ada.",
   BarisTidakAda: "Part itu tidak ada di SPK.",
   PartBelumLengkap: "Masih ada part di SPK yang belum terpasang atau dibatalkan.",

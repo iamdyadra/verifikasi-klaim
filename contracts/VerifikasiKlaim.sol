@@ -46,12 +46,14 @@ contract VerifikasiKlaim {
         uint256 nilaiTagihan;
         uint256 nilaiTambahan;
         uint32 partTambahan;
+        uint256 nilaiDibatalkan; // jumlah harga part yang dibatalkan, tidak boleh ditagih
     }
 
     struct Part {
         address vendor;
         StatusPart status;
         bytes32 unit; // hash dari kode di label QR
+        uint256 harga; // yang disetujui asuransi
     }
 
     struct Vendor {
@@ -155,12 +157,12 @@ contract VerifikasiKlaim {
         _ubahStatus(id, k, Status.Disurvei);
     }
 
-    function terbitkanSpk(bytes32 id, uint256 nilaiDisetujui, uint32 jumlahPart, Dokumen[] calldata dokumen) external {
+    /// @param hargaPart harga tiap part sesuai urutan di SPK. Sisanya sampai nilaiDisetujui adalah jasa.
+    function terbitkanSpk(bytes32 id, uint256 nilaiDisetujui, uint256[] calldata hargaPart, Dokumen[] calldata dokumen) external {
         Klaim storage k = _milik(id, _klaim[id].asuransi, Status.Disurvei);
         if (nilaiDisetujui == 0 || nilaiDisetujui > k.nilaiEstimasi) revert NilaiTidakValid();
-        if (jumlahPart > MAKS_PART) revert JumlahPartTidakValid();
         k.nilaiDisetujui = nilaiDisetujui;
-        k.jumlahPart = jumlahPart;
+        _tambahPart(id, k, hargaPart, nilaiDisetujui);
         _catatDokumen(id, dokumen);
         _ubahStatus(id, k, Status.SpkTerbit);
     }
@@ -182,11 +184,13 @@ contract VerifikasiKlaim {
         _ubahStatus(id, k, Status.TambahanDiajukan);
     }
 
-    function putuskanTambahan(bytes32 id, bool setuju, Dokumen[] calldata dokumen) external {
+    /// @param hargaPart harga tiap part tambahan. Diisi asuransi, dan hanya dipakai kalau setuju.
+    function putuskanTambahan(bytes32 id, bool setuju, uint256[] calldata hargaPart, Dokumen[] calldata dokumen) external {
         Klaim storage k = _milik(id, _klaim[id].asuransi, Status.TambahanDiajukan);
         if (setuju) {
+            if (hargaPart.length != k.partTambahan) revert JumlahPartTidakValid();
             k.nilaiDisetujui += k.nilaiTambahan;
-            k.jumlahPart += k.partTambahan;
+            _tambahPart(id, k, hargaPart, k.nilaiTambahan);
         }
         k.nilaiTambahan = 0;
         k.partTambahan = 0;
@@ -204,13 +208,16 @@ contract VerifikasiKlaim {
         _ubahPart(id, baris, p, StatusPart.Dipesan, msg.sender);
     }
 
-    /// @notice Part yang batal dipakai. Hanya bisa sebelum vendor mengirim.
+    /// @notice Part yang batal dipakai, atau sudah dikirim tapi tidak sampai. Harganya tidak bisa ditagih lagi.
+    ///         Label dari part yang sudah dikirim tetap tercatat di klaim ini, jadi tidak bisa dipakai lagi.
     function batalkanPart(bytes32 id, uint32 baris, Dokumen[] calldata dokumen) external {
         Klaim storage k = _milik(id, _klaim[id].bengkel, Status.SpkTerbit);
         if (baris >= k.jumlahPart) revert BarisTidakAda();
         Part storage p = _part[id][baris];
-        if (p.status != StatusPart.Disetujui && p.status != StatusPart.Dipesan) revert StatusPartTidakSesuai(p.status);
+        if (p.status != StatusPart.Disetujui && p.status != StatusPart.Dipesan && p.status != StatusPart.Dikirim)
+            revert StatusPartTidakSesuai(p.status);
         k.partSelesai++;
+        k.nilaiDibatalkan += p.harga;
         _catatDokumen(id, dokumen);
         _ubahPart(id, baris, p, StatusPart.Dibatalkan, msg.sender);
     }
@@ -255,7 +262,9 @@ contract VerifikasiKlaim {
         if (msg.sender != k.bengkel) revert BukanPihakBerwenang();
         if (k.status != Status.SpkTerbit && k.status != Status.PerluRevisi) revert StatusTidakSesuai(k.status);
         if (k.partSelesai != k.jumlahPart) revert PartBelumLengkap();
-        if (nilaiTagihan == 0 || nilaiTagihan > k.nilaiDisetujui) revert NilaiTidakValid();
+        uint256 batas = k.nilaiDisetujui - k.nilaiDibatalkan;
+        // Tagihan nol hanya untuk menutup klaim yang semua isinya dibatalkan.
+        if (nilaiTagihan > batas || (nilaiTagihan == 0 && batas != 0)) revert NilaiTidakValid();
         k.nilaiTagihan = nilaiTagihan;
         _catatDokumen(id, dokumen);
         _ubahStatus(id, k, Status.MenungguVerifikasi);
@@ -309,6 +318,17 @@ contract VerifikasiKlaim {
         if (baris >= k.jumlahPart) revert BarisTidakAda();
         p = _part[id][baris];
         if (p.status != harus) revert StatusPartTidakSesuai(p.status);
+    }
+
+    function _tambahPart(bytes32 id, Klaim storage k, uint256[] calldata hargaPart, uint256 maksimal) private {
+        if (k.jumlahPart + hargaPart.length > MAKS_PART) revert JumlahPartTidakValid();
+        uint256 total;
+        for (uint256 i; i < hargaPart.length; i++) {
+            if (hargaPart[i] == 0) revert NilaiTidakValid();
+            total += hargaPart[i];
+            _part[id][k.jumlahPart++].harga = hargaPart[i];
+        }
+        if (total > maksimal) revert NilaiTidakValid();
     }
 
     function _ubahStatus(bytes32 id, Klaim storage k, Status ke) private {

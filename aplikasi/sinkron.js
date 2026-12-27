@@ -55,6 +55,7 @@ export function buatSinkron(rantai, simpan) {
     cek("Nilai disetujui", lokal.nilai_disetujui, asli.nilaiDisetujui);
     cek("Nilai tagihan", lokal.nilai_tagihan, asli.nilaiTagihan);
     cek("Nilai tambahan", lokal.nilai_tambahan, asli.nilaiTambahan);
+    cek("Nilai dibatalkan", lokal.nilai_dibatalkan, asli.nilaiDibatalkan);
     cek("Jumlah part", lokal.jumlah_part, asli.jumlahPart);
     cek("Part selesai", lokal.part_selesai, asli.partSelesai);
     const partLokal = new Map(db.prepare("SELECT * FROM part WHERE klaim_id = ?").all(id).map((p) => [p.baris, p]));
@@ -63,6 +64,7 @@ export function buatSinkron(rantai, simpan) {
       cek(`Part ${baris + 1}`, l ? STATUS_PART[l.status] : "hilang", STATUS_PART[Number(p.status)]);
       if (l) cek(`Vendor part ${baris + 1}`, l.vendor, p.vendor);
       if (l) cek(`Label part ${baris + 1}`, l.unit, p.unit);
+      if (l) cek(`Harga part ${baris + 1}`, l.harga, p.harga);
     });
     return beda;
   }
@@ -122,10 +124,10 @@ export function buatSinkron(rantai, simpan) {
   }
 
   function simpanKlaim(id, { klaim: k, part }) {
-    db.prepare("INSERT OR REPLACE INTO klaim VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
+    db.prepare("INSERT OR REPLACE INTO klaim VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
       id, k.bengkel, k.asuransi, k.adjuster, Number(k.status), Number(k.jumlahPart), Number(k.partSelesai),
-      k.nilaiEstimasi.toString(), k.nilaiDisetujui.toString(), k.nilaiTagihan.toString(), k.nilaiTambahan.toString(), Number(k.partTambahan));
-    part.forEach((p, baris) => db.prepare("INSERT OR REPLACE INTO part VALUES (?, ?, ?, ?, ?)").run(id, baris, p.vendor, Number(p.status), p.unit));
+      k.nilaiEstimasi.toString(), k.nilaiDisetujui.toString(), k.nilaiTagihan.toString(), k.nilaiTambahan.toString(), Number(k.partTambahan), k.nilaiDibatalkan.toString());
+    part.forEach((p, baris) => db.prepare("INSERT OR REPLACE INTO part VALUES (?, ?, ?, ?, ?, ?)").run(id, baris, p.vendor, Number(p.status), p.unit, p.harga.toString()));
   }
 
   async function ambilBerkasKurang() {

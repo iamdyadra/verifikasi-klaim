@@ -18,7 +18,9 @@ describe("VerifikasiKlaim", () => {
 
   const ajukan = (id = ID, dokumen = dok(1), a = asuransi) => k.connect(bengkel).ajukanKlaim(id, a, adjuster, 5_000_000n, dokumen);
   const survei = (id = ID) => k.connect(adjuster).catatSurvei(id, dok(2));
-  const spk = (id = ID, nilai = 4_500_000n, part = 1, a = asuransi) => k.connect(a).terbitkanSpk(id, nilai, part, dok(3));
+  /** Tiap part berharga 1 juta. Sisanya jasa. */
+  const harga = (jumlah) => Array(jumlah).fill(1_000_000n);
+  const spk = (id = ID, nilai = 4_500_000n, part = 1, a = asuransi) => k.connect(a).terbitkanSpk(id, nilai, harga(part), dok(3));
   const sampaiSpk = async (id = ID, part = 1) => { await ajukan(id); await survei(id); await spk(id, 4_500_000n, part); };
   const pesan = (id = ID, baris = 0, v = vendor) => k.connect(bengkel).pesanPart(id, baris, v, dok(4));
 
@@ -33,6 +35,7 @@ describe("VerifikasiKlaim", () => {
   }
   const terima = (unit = h("LABEL-1"), id = ID, baris = 0) => k.connect(bengkel).terimaPart(id, baris, unit);
   const pasang = (id = ID, baris = 0) => k.connect(bengkel).pasangPart(id, baris, dok(6));
+  const batal = (id = ID, baris = 0) => k.connect(bengkel).batalkanPart(id, baris, dok(4));
   const selesai = (nilai = 4_500_000n) => k.connect(bengkel).laporkanSelesai(ID, nilai, dok(8));
 
   beforeEach(async () => {
@@ -131,7 +134,7 @@ describe("VerifikasiKlaim", () => {
       await k.connect(bengkel).ajukanTambahan(ID, 500_000n, 2, dok(10));
       expect((await k.ambilKlaim(ID)).nilaiDisetujui).to.equal(4_500_000n);
       await galat(selesai(), "StatusTidakSesuai");
-      await k.connect(asuransi).putuskanTambahan(ID, true, dok(3));
+      await k.connect(asuransi).putuskanTambahan(ID, true, [200_000n, 150_000n], dok(3));
       const hasil = await k.ambilKlaim(ID);
       expect(hasil.nilaiDisetujui).to.equal(5_000_000n);
       expect(hasil.jumlahPart).to.equal(3n);
@@ -140,7 +143,7 @@ describe("VerifikasiKlaim", () => {
     it("yang ditolak tidak mengubah apa pun", async () => {
       await sampaiSpk();
       await k.connect(bengkel).ajukanTambahan(ID, 500_000n, 2, dok(10));
-      await k.connect(asuransi).putuskanTambahan(ID, false, dok(3));
+      await k.connect(asuransi).putuskanTambahan(ID, false, [], dok(3));
       const hasil = await k.ambilKlaim(ID);
       expect(hasil.nilaiDisetujui).to.equal(4_500_000n);
       expect(hasil.jumlahPart).to.equal(1n);
@@ -229,12 +232,102 @@ describe("VerifikasiKlaim", () => {
       await galat(pesan(ID, 1), "BarisTidakAda");
     });
 
-    it("part bisa dibatalkan sebelum dikirim, tapi tidak sesudahnya", async () => {
-      await sampaiSpk(ID2, 1);
-      await k.connect(bengkel).batalkanPart(ID2, 0, dok(4));
-      expect(await statusPart(0, ID2)).to.equal(P.Dibatalkan);
+    it("part yang dikirim tapi tidak sampai bisa dibatalkan, jadi klaimnya tidak macet", async () => {
       await kirim();
-      await galat(k.connect(bengkel).batalkanPart(ID, 0, dok(4)), "StatusPartTidakSesuai");
+      await batal();
+      expect(await statusPart()).to.equal(P.Dibatalkan);
+      await selesai(3_500_000n);
+      expect(await status()).to.equal(S.MenungguVerifikasi);
+    });
+
+    it("label dari part yang dibatalkan tetap tidak bisa dipakai lagi", async () => {
+      await kirim();
+      await batal();
+      await sampaiSpk(ID2);
+      await pesan(ID2);
+      await expect(kirim({ id: ID2 })).to.be.revertedWithCustomError(k, "UnitSudahDipakai").withArgs(ID);
+    });
+
+    it("part yang sudah diterima, terpasang, atau batal tidak bisa dibatalkan", async () => {
+      await kirim();
+      await terima();
+      await galat(batal(), "StatusPartTidakSesuai");
+      await pasang();
+      await galat(batal(), "StatusPartTidakSesuai");
+      await sampaiSpk(ID2);
+      await batal(ID2);
+      await galat(batal(ID2), "StatusPartTidakSesuai");
+    });
+
+    it("hanya bengkel pemilik klaim yang bisa membatalkan part", async () => {
+      await galat(k.connect(asuransi).batalkanPart(ID, 0, dok(4)), "BukanPihakBerwenang");
+    });
+  });
+
+  describe("harga part", () => {
+    it("part yang dibatalkan tidak bisa ditagih", async () => {
+      await sampaiSpk(ID, 2);
+      await batal(ID, 0);
+      await batal(ID, 1);
+      await galat(selesai(2_500_001n), "NilaiTidakValid");
+      await selesai(2_500_000n);
+      expect((await k.ambilKlaim(ID)).nilaiTagihan).to.equal(2_500_000n);
+    });
+  });
+
+  describe("harga part di SPK dan tambahan", () => {
+    const spkHarga = (nilai, daftar) => k.connect(asuransi).terbitkanSpk(ID, nilai, daftar, dok(3));
+    const tambahan = (nilai, part) => k.connect(bengkel).ajukanTambahan(ID, nilai, part, dok(10));
+    const setujui = (daftar) => k.connect(asuransi).putuskanTambahan(ID, true, daftar, dok(3));
+
+    it("harga tiap part tercatat sesuai urutan SPK", async () => {
+      await ajukan();
+      await survei();
+      await spkHarga(1_000_000n, [300_000n, 600_000n]);
+      expect((await k.ambilPart(ID)).map((p) => p.harga)).to.deep.equal([300_000n, 600_000n]);
+    });
+
+    it("SPK ditolak kalau jumlah harga part melebihi nilainya, ada yang nol, atau partnya terlalu banyak", async () => {
+      await ajukan();
+      await survei();
+      await galat(spkHarga(1_000_000n, [600_000n, 400_001n]), "NilaiTidakValid");
+      await galat(spkHarga(1_000_000n, [600_000n, 0n]), "NilaiTidakValid");
+      await galat(spkHarga(1_000_000n, Array(101).fill(1n)), "JumlahPartTidakValid");
+      await spkHarga(1_000_000n, [600_000n, 400_000n]);
+    });
+
+    it("harga part tambahan harus sesuai jumlah dan nilai yang diajukan bengkel", async () => {
+      await sampaiSpk();
+      await tambahan(500_000n, 2);
+      await galat(setujui([500_000n]), "JumlahPartTidakValid");
+      await galat(setujui([300_000n, 200_001n]), "NilaiTidakValid");
+      await setujui([300_000n, 200_000n]);
+      expect((await k.ambilPart(ID)).map((p) => p.harga)).to.deep.equal([1_000_000n, 300_000n, 200_000n]);
+    });
+
+    it("part tambahan yang dibatalkan juga tidak bisa ditagih, termasuk setelah diminta revisi", async () => {
+      await sampaiSpk();
+      await tambahan(500_000n, 1);
+      await setujui([400_000n]);
+      await batal(ID, 0);
+      await batal(ID, 1);
+      await galat(selesai(3_600_001n), "NilaiTidakValid");
+      await selesai(3_600_000n);
+      await k.connect(asuransi).verifikasi(ID, 1, dok(9));
+      await galat(selesai(3_600_001n), "NilaiTidakValid");
+    });
+
+    it("klaim yang semua isinya batal ditutup dengan tagihan nol, dan hanya itu yang boleh nol", async () => {
+      await ajukan();
+      await survei();
+      await spkHarga(1_000_000n, [600_000n, 400_000n]);
+      await batal(ID, 0);
+      await batal(ID, 1);
+      await galat(selesai(1n), "NilaiTidakValid");
+      await selesai(0n);
+      expect(await status()).to.equal(S.MenungguVerifikasi);
+      await sampaiSpk(ID2, 0);
+      await galat(k.connect(bengkel).laporkanSelesai(ID2, 0n, dok(8)), "NilaiTidakValid");
     });
   });
 

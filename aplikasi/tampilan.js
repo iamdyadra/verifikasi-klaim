@@ -94,10 +94,10 @@ ${lipat("Tolak estimasi", formAksi(k.id, "tolak-estimasi", kolomCatatan("Alasan"
     return kotakAksi(k.id, "Putuskan estimasi tambahan", "putuskan-tambahan", html`<p>Bengkel meminta tambahan ${rupiah(k.nilai_tambahan)}${tambahan?.part.length > 0 && html`: ${tambahan.part.map((p) => p.nama).join(", ")}`}.</p>
 ${pilihan("Keputusan", [["setuju", "Setuju"], ["tolak", "Tolak"]])}${kolomCatatan()}`, "Kirim keputusan", { yakin: PERMANEN });
   if (peran === "bengkel" && (s === "Perlu revisi" || (s === "SPK terbit" && k.part_selesai === k.jumlah_part)))
-    return html`${kotakAksi(k.id, "Lapor selesai dan tagih", "selesai", html`${kolom("Nomor invoice", "nomorInvoice")}<label>Nilai tagihan (Rp) <span class="redup">Maksimal ${rupiah(batas)}${BigInt(k.nilai_disetujui) !== batas && ", sudah dikurangi part yang dibatalkan"}</span><input name="nilai" inputmode="numeric" data-rupiah required value="${angkaIsian(batas)}"></label>${kolomCatatan()}${unggahan("Invoice dan foto hasil", true)}`, "Kirim tagihan")}${s === "SPK terbit" && aksiProduksi(k)}`;
+    return html`${kotakAksi(k.id, "Lapor selesai dan tagih", "selesai", html`${kolom("Nomor invoice", "nomorInvoice")}${batas === 0n ? html`<p>Semua isi SPK dibatalkan, jadi klaim ini ditutup tanpa tagihan.</p>` : html`<label>Nilai tagihan (Rp) <span class="redup">Maksimal ${rupiah(batas)}${BigInt(k.nilai_disetujui) !== batas && ", sudah dikurangi part yang dibatalkan"}</span><input name="nilai" inputmode="numeric" data-rupiah required value="${angkaIsian(batas)}"></label>`}${kolomCatatan()}${unggahan("Invoice dan foto hasil", true)}`, "Kirim tagihan")}${s === "SPK terbit" && aksiProduksi(k)}`;
   if (untuk("bengkel", "SPK terbit")) return aksiProduksi(k);
   if (untuk("asuransi", "Menunggu verifikasi"))
-    return kotakAksi(k.id, "Verifikasi tagihan", "verifikasi", html`<p>Cek jejak part dan buka foto pasangnya dulu, karena sistem tidak bisa menilai isi foto.</p>${BigInt(k.nilai_tagihan) > batas && html`<p class="pesan salah">Tagihan ${rupiah(k.nilai_tagihan)} melebihi ${rupiah(batas)}, yaitu nilai SPK dikurangi part yang dibatalkan. Minta revisi.</p>`}${pilihan("Hasil", [["0", "Terverifikasi, klaim sah"], ["1", "Minta revisi bukti"], ["2", "Tolak klaim"]])}${kolomCatatan()}${unggahan("Lampiran, kalau ada", false)}`, "Simpan hasil", { yakin: PERMANEN });
+    return kotakAksi(k.id, "Verifikasi tagihan", "verifikasi", html`<p>Cek jejak part dan buka foto pasangnya dulu, karena sistem tidak bisa menilai isi foto.</p>${pilihan("Hasil", [["0", "Terverifikasi, klaim sah"], ["1", "Minta revisi bukti"], ["2", "Tolak klaim"]])}${kolomCatatan()}${unggahan("Lampiran, kalau ada", false)}`, "Simpan hasil", { yakin: PERMANEN });
   return null;
 }
 
@@ -107,16 +107,16 @@ ${lipat("Ada kerusakan tambahan? Ajukan estimasi tambahan", formAksi(k.id, "tamb
 
 function aksiPart(k, p, vendor) {
   const baris = html`<input type="hidden" name="baris" value="${p.baris}">`;
-  const batal = html`<details><summary>Batalkan part ini</summary>${formAksi(k.id, "batal", html`${baris}${kolomCatatan("Alasan", true)}`, "Batalkan part", { yakin: "Part yang dibatalkan tidak bisa dipesan lagi di klaim ini. Lanjutkan?" })}</details>`;
+  const batal = html`<details><summary>${p.status === 2 ? "Barang tidak sampai atau labelnya hilang?" : "Batalkan part ini"}</summary>${p.status === 2 && html`<p class="kecil">Batalkan part ini supaya klaimnya bisa lanjut. Kalau butuh gantinya, ajukan lewat estimasi tambahan.</p>`}${formAksi(k.id, "batal", html`${baris}${kolomCatatan("Alasan", true)}`, "Batalkan part", { yakin: "Part yang dibatalkan tidak bisa dipesan lagi dan harganya tidak bisa ditagih. Lanjutkan?" })}</details>`;
   if (p.status === 0) return html`${vendor.length === 0 ? html`<p class="kecil">Belum ada vendor aktif. Vendor mendaftar di portal adjuster, lalu diaktifkan asuransi.</p>`
     : formAksi(k.id, "pesan", html`${baris}<div class="dua">${kolom("Nomor PO", "nomorPo")}<label>Vendor<select name="vendor">${vendor.map((v) => html`<option value="${v.alamat}">${v.nama}</option>`)}</select></label></div>`, "Pesan part", { kelas: "kecil" })}${batal}`;
   if (p.status === 1) return html`<p class="redup">Menunggu vendor mengonfirmasi pengiriman.</p>${batal}`;
-  if (p.status === 2) return formAksi(k.id, "terima", html`${baris}<label>Kode di label barang<input name="kode" required maxlength="40" autocomplete="off" placeholder="Pindai QR atau ketik kodenya"></label>`, "Part diterima", { kelas: "kecil" });
+  if (p.status === 2) return html`${formAksi(k.id, "terima", html`${baris}<label>Kode di label barang<input name="kode" required maxlength="40" autocomplete="off" placeholder="Pindai QR atau ketik kodenya"></label>`, "Part diterima", { kelas: "kecil" })}${batal}`;
   if (p.status === 3) return formAksi(k.id, "pasang", html`${baris}${unggahan("Foto part yang sudah terpasang", true)}`, "Part terpasang", { kelas: "kecil" });
   return null;
 }
 
-const kartuPart = (k, p, peran, vendor) => html`<div class="part"><div class="baris"><h3>${p.baris + 1}. ${p.rincian?.nama ?? "Rincian belum diterima"}</h3><span>${p.rincian && rupiah(p.rincian.harga)}</span></div>
+const kartuPart = (k, p, peran, vendor) => html`<div class="part"><div class="baris"><h3>${p.baris + 1}. ${p.rincian?.nama ?? "Rincian belum diterima"}</h3><span>${rupiah(p.harga)}</span></div>
 <div class="redup">${[p.rincian?.nomor, p.namaVendor, p.surat?.nomorSuratJalan && `Surat jalan ${p.surat.nomorSuratJalan}`, p.surat?.nomorSeri && `Seri ${p.surat.nomorSeri}`].filter(Boolean).join(" · ")}</div>
 ${p.status === 5 ? html`<p class="berubah">Dibatalkan, tidak boleh ditagih.</p>` : html`<ol class="jejak">${[["Disetujui", "asuransi"], ["Dipesan", "bengkel"], ["Dikirim", "tanda tangan vendor"], ["Diterima", "bengkel, label cocok"], ["Terpasang", "bengkel, ada foto"]].map(([t, siapa], i) => html`<li class="${i <= p.status ? "sudah" : ""}">${i <= p.status ? "✓ " : ""}${t}<br>${siapa}</li>`)}</ol>`}
 ${p.foto.map((f, i) => html`<a href="/berkas/${f.hash}">Foto pasang ${p.foto.length > 1 && i + 1}</a> `)}${peran === "bengkel" && k.status === 4 && aksiPart(k, p, vendor)}</div>`;
@@ -170,11 +170,11 @@ ${alasan && html`<p class="pesan perhatian"><strong>Catatan asuransi:</strong> $
 ${giliran && giliran !== peran && html`<p class="tunggu">Sekarang menunggu <strong>${NAMA_PERAN[giliran]}</strong>. Belum ada yang perlu kamu lakukan.</p>`}
 ${peran === "bengkel" && k.status === 4 && giliran === "bengkel" && k.part_selesai < k.jumlah_part && html`<p class="tunggu"><strong>Giliran kamu.</strong> Selesaikan tiap part di bawah. Tagihan baru bisa dikirim setelah semuanya terpasang atau dibatalkan.</p>`}
 ${k.status !== 4 && aksiKlaim({ k, peran, usulan, tambahan, batas })}
-${jejak.length > 0 && html`<section class="kartu"><div class="baris"><h2>Jejak part</h2><span class="${terpasang === aktif.length ? "cocok" : "redup"}">${terpasang} dari ${aktif.length} terpasang</span></div>${jejak.map((p) => kartuPart(k, p, peran, vendor))}</section>`}
+${jejak.length > 0 && html`<section class="kartu"><div class="baris"><h2>Jejak part</h2><span class="${terpasang === aktif.length ? "cocok" : "redup"}">${aktif.length === 0 ? "Semua dibatalkan" : `${terpasang} dari ${aktif.length} terpasang`}</span></div>${jejak.map((p) => kartuPart(k, p, peran, vendor))}</section>`}
 ${k.status === 4 && aksiKlaim({ k, peran, usulan, tambahan, batas })}
 <section class="kartu"><h2>Bukti</h2><ul class="rapi">${kelompokBukti(dokumen).map((isi) => kartuBukti(isi, nama))}</ul></section>
 </div><aside>
-<section class="kartu"><h2>Nilai</h2><dl class="nilai"><dt>Estimasi</dt><dd>${rupiah(k.nilai_estimasi)}</dd><dt>Disetujui</dt><dd>${rupiah(k.nilai_disetujui)}</dd><dt>Tagihan</dt><dd>${rupiah(k.nilai_tagihan)}</dd></dl></section>
+<section class="kartu"><h2>Nilai</h2><dl class="nilai"><dt>Estimasi</dt><dd>${rupiah(k.nilai_estimasi)}</dd><dt>Disetujui</dt><dd>${rupiah(k.nilai_disetujui)}</dd>${BigInt(k.nilai_dibatalkan) > 0n && html`<dt>Part dibatalkan</dt><dd>-${rupiah(k.nilai_dibatalkan)}</dd>`}<dt>Tagihan</dt><dd>${rupiah(k.nilai_tagihan)}</dd></dl></section>
 <section class="kartu"><h2>Pihak</h2><dl><dt>Bengkel</dt><dd>${nama(k.bengkel)}</dd><dt>Asuransi</dt><dd>${nama(k.asuransi)}</dd><dt>Adjuster</dt><dd>${nama(k.adjuster)}</dd></dl></section>
 <section class="kartu"><h2>Cocok dengan blockchain?</h2>${beda === null ? html`<p class="berubah">Belum bisa dicek, blockchain tidak menjawab.</p>` : beda.length === 0 ? html`<p class="cocok">Ya. Database lokal sama dengan catatan blockchain.</p>`
   : html`<p class="berubah">TIDAK cocok. Database lokal sudah diubah.</p><ul class="rapi">${beda.map((b) => html`<li>${b.nama}: lokal ${b.lokal}, blockchain ${b.rantai}</li>`)}</ul>`}</section>

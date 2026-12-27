@@ -71,15 +71,15 @@ npm run besu:nyala
 npm run mulai:besu
 ```
 
-Datanya tetap ada walau dimatikan. Hentikan jaringannya dengan `npm run besu:mati`. Lakukan itu juga sebelum pindah ke `npm run mulai`, karena dua mode ini memakai port 8545 yang sama. Empat node memakai sekitar 1,2 GB RAM waktu baru menyala.
+Datanya tetap ada walau dimatikan. Kalau aturan di kontraknya diubah, `npm run mulai:besu` memasang kontrak baru dan daftar klaimnya mulai dari kosong. Alamat kontrak lama disimpan di `jaringan-besu/kontrak-<id>.json`. Hentikan jaringannya dengan `npm run besu:mati`. Lakukan itu juga sebelum pindah ke `npm run mulai`, karena dua mode ini memakai port 8545 yang sama. Empat node memakai sekitar 1,2 GB RAM waktu baru menyala.
 
 ## Pengujian
 
 | Perintah | Isinya |
 |---|---|
-| `npm test` | 29 tes aturan smart contract |
+| `npm test` | 38 tes aturan smart contract |
 | `npm run contoh` | Alur lengkap lewat web, 14 pengecekan |
-| `npm run uji-web` | 10 pengecekan untuk kesalahan web yang pernah terjadi |
+| `npm run uji-web` | 14 pengecekan untuk kesalahan web yang pernah terjadi |
 | `npm run bandingkan` | 5 kecurangan dicoba di 4 rancangan: database biasa, rantai hash, tanda tangan, dan sistem ini |
 | `npm run ukur` | Waktu simpan blockchain dan SQLite |
 | `npm run uji-jaringan` | Akun tak dikenal, 1 node mati, 2 node mati, pulih (khusus Besu) |
@@ -101,6 +101,8 @@ Datanya tetap ada walau dimatikan. Hentikan jaringannya dengan `npm run besu:mat
 - **Tiap pihak punya aplikasi sendiri.** Kalau semuanya memakai satu server, pemilik server tetap bisa mengatur semuanya, dan blockchain jadi tidak ada gunanya.
 - **Portal vendor ada di adjuster, bukan di bengkel.** Kalau di bengkel, bengkel yang menguasai jalur konfirmasi untuk barang yang dia tagih sendiri. Tanda tangan vendor tetap dicek kontrak, jadi adjuster juga tidak bisa memalsukannya.
 - **Kode label tidak dicatat di mana pun.** Yang ada di blockchain cuma hash-nya, jadi bengkel perlu barangnya untuk mengonfirmasi terima.
+- **Harga tiap part dicatat di kontrak.** Asuransi mengisinya waktu menerbitkan SPK. Kalau part dibatalkan, kontrak sendiri yang menurunkan batas tagihan, jadi tidak bisa diakali dengan melewati web.
+- **Part yang tidak sampai bisa dibatalkan.** Klaimnya tetap bisa lanjut, tapi harganya tidak bisa ditagih dan label lamanya tidak bisa dipakai lagi. Penggantinya diajukan lewat estimasi tambahan, jadi asuransi yang memutuskan.
 - **Tidak ada akun admin di kontrak.** Tidak ada yang bisa mengubah klaim diam-diam, termasuk yang memasang kontraknya.
 
 ## Batasan yang harus diakui
@@ -109,14 +111,14 @@ Datanya tetap ada walau dimatikan. Hentikan jaringannya dengan `npm run besu:mat
 - Foto yang diedit satu piksel saja dianggap foto baru, jadi lolos dari cek bukti dobel.
 - Kalau bengkel dan vendor kongkalikong, part palsu tetap bisa tercatat. Vendor juga bisa mengirim kode label lewat chat tanpa mengirim barang.
 - Label bisa dipindah ke barang lain. Sistem melacak label, bukan barangnya.
-- Kontrak tidak menyimpan harga per part, jadi bengkel yang melewati webnya masih bisa menagih part yang dibatalkan. Web asuransi yang mendeteksi dan menahannya.
-- Part yang sudah dikirim tidak bisa dibatalkan. Kalau labelnya hilang di jalan, klaimnya berhenti di situ.
+- Part yang sudah diterima bengkel tidak bisa dibatalkan. Kalau ternyata rusak atau salah barang, klaimnya berhenti di situ.
+- Kalau bengkel membatalkan part yang sudah dikirim, sistem tidak tahu barangnya benar-benar hilang atau tidak. Pengirimannya tetap terlihat di riwayat.
 - Nomor seri pabrik cuma dicatat sebagai keterangan, tidak dicek dobel. Cara penomoran part di bengkel belum dikonfirmasi.
 - Kalau adjuster ternyata pegawai asuransi, sisi asuransi memegang 3 dari 4 node.
 - Bengkel memilih adjuster dan vendor waktu mengisi form. Di dunia nyata adjuster biasanya ditunjuk asuransi.
 - Kunci vendor tersimpan tanpa password di browsernya. Riwayat browser dihapus berarti kuncinya hilang, kecuali sudah diunduh.
 - Belum ada retur part, own risk (OR), klaim klien umum, dan cabang bengkel.
-- Nilai rupiah dan pihak yang terlibat terlihat oleh semua anggota jaringan, termasuk asuransi lain.
+- Nilai rupiah, termasuk harga tiap part, dan pihak yang terlibat terlihat oleh semua anggota jaringan, termasuk asuransi lain.
 - Daftar anggota dikunci saat kontrak dipasang. Tambah anggota berarti pasang kontrak baru.
 - Ini purwarupa di satu komputer. Belum ada HTTPS dan akun per karyawan, jadi jangan dibuka ke internet.
 

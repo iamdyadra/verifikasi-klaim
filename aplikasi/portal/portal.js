@@ -86,7 +86,7 @@ function kartuPesanan(p) {
     });
     kartu.append(form);
   } else {
-    kartu.append(buat("p", { textContent: ["", "Klaimnya sedang ditahan", "Sudah dikirim", "Sudah diterima bengkel", "Sudah terpasang", "Dibatalkan"][p.status] }));
+    kartu.append(buat("p", { textContent: ["", "Klaimnya sedang ditahan", "Sudah dikirim", "Sudah diterima bengkel", "Sudah terpasang", "Dibatalkan bengkel"][p.status] }));
     if (kode && p.status === 2) {
       const lihat = buat("button", { type: "button", className: "polos", textContent: "Lihat label" });
       lihat.addEventListener("click", () => tampilLabel(p, kode));

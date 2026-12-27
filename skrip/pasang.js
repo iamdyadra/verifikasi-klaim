@@ -9,6 +9,8 @@ import { siapkanRahasia } from "./rahasia.js";
 const berkas = path.join(AKAR, "jaringan.json");
 // Mode belajar menimpa jaringan.json, jadi alamat kontrak Besu punya catatan sendiri di sini.
 const catatanBesu = path.join(AKAR, "jaringan-besu", "kontrak.json");
+/** Ekor bytecode cuma sidik jari kode sumber, yang berubah walau yang diganti hanya komentar. Jadi tidak ikut dibandingkan. */
+const inti = (kode) => kode.slice(0, -2 * (parseInt(kode.slice(-4), 16) + 2));
 const tulis = (tujuan, isi) => fs.writeFileSync(tujuan, JSON.stringify(isi, null, 2));
 
 export async function tungguNode(url, batas = 180_000) {
@@ -31,19 +33,26 @@ export async function pasang(mode) {
   const validator = mode === "besu" ? Object.fromEntries(id.map((n) => [n, ethers.computeAddress(anggota[n].kunciNode)])) : {};
   if (mode === "besu") console.log("Menunggu node blockchain siap. Kalau baru dinyalakan, bisa sampai satu menit...");
   await tungguNode(rpc.bengkel);
+  const { abi, bytecode, deployedBytecode } = bacaKontrak();
   const provider = new ethers.JsonRpcProvider(rpc.bengkel, undefined, { cacheTimeout: -1, pollingInterval: 500 });
 
-  // Jaringan Besu menyimpan datanya, jadi kontrak yang sudah terpasang dipakai lagi.
+  // Jaringan Besu menyimpan datanya, jadi kontrak yang sudah terpasang dipakai lagi selama aturannya sama.
   if (mode === "besu") {
     const sumber = [catatanBesu, berkas].find((b) => fs.existsSync(b));
     const lama = sumber && { ...JSON.parse(fs.readFileSync(sumber, "utf8")), validator };
     if (lama?.mode === "besu") {
-      if ((await provider.getCode(lama.kontrak)) !== "0x") {
+      const terpasang = await provider.getCode(lama.kontrak);
+      if (terpasang !== "0x" && inti(terpasang) === inti(deployedBytecode)) {
         tulis(catatanBesu, lama);
         tulis(berkas, lama);
         return lama;
       }
-      console.log(`Kontrak lama ${lama.kontrak} tidak ada di jaringan Besu ini, jadi dipasang kontrak baru.`);
+      if (terpasang === "0x") console.log(`Kontrak lama ${lama.kontrak} tidak ada di jaringan Besu ini, jadi dipasang kontrak baru.`);
+      else {
+        const arsip = path.join(AKAR, "jaringan-besu", `kontrak-${lama.id}.json`);
+        tulis(arsip, lama);
+        console.log(`Aturan kontraknya berubah, jadi dipasang kontrak baru dan daftar klaim mulai dari kosong.\nKlaim lama tidak dihapus. Alamat kontraknya disimpan di jaringan-besu/${path.basename(arsip)}.`);
+      }
     }
   }
 
@@ -51,7 +60,6 @@ export async function pasang(mode) {
   // Di mode belajar gas tidak gratis, jadi akunnya diisi saldo mainan.
   if (mode === "belajar") for (const n of id) await provider.send("hardhat_setBalance", [dompet[n].address, "0x21e19e0c9bab2400000"]);
   const perPeran = (p) => id.filter((n) => ANGGOTA[n].peran === p).map((n) => dompet[n].address);
-  const { abi, bytecode } = bacaKontrak();
   const kontrak = await new ethers.ContractFactory(abi, bytecode, dompet.bengkel)
     .deploy(perPeran("bengkel"), perPeran("asuransi"), perPeran("adjuster"), mode === "besu" ? { gasPrice: 0 } : {});
   const struk = await kontrak.deploymentTransaction().wait();

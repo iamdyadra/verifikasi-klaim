@@ -237,8 +237,9 @@ const totalBiaya = (d) => (d.part ?? []).reduce((t, p) => t + BigInt(p.harga), B
 /** Rincian terakhir yang totalnya sama dengan nilai di blockchain. Yang lama atau belum lengkap tidak dipakai. */
 const rincianSenilai = (k, jenis, nilai) => dataJenis(k.id, jenis).findLast((d) => d.jasa !== undefined && totalBiaya(d) === BigInt(nilai));
 
-/** Nilai SPK dikurangi part yang dibatalkan. Kontrak tidak menyimpan harga per part, jadi dihitung di sini. */
-const batasTagihan = (k, jejak) => jejak.filter((p) => p.status === 5).reduce((t, p) => t - BigInt(p.rincian?.harga ?? 0), BigInt(k.nilai_disetujui));
+/** Nilai SPK dikurangi part yang dibatalkan. Kontrak menghitung batas yang sama dan menolak tagihan di atasnya. */
+const batasTagihan = (k) => BigInt(k.nilai_disetujui) - BigInt(k.nilai_dibatalkan);
+const hargaPart = (part) => part.map((p) => BigInt(p.harga));
 
 /** Peran yang ditunggu langkahnya, atau null kalau klaimnya sudah selesai. */
 function giliran(k) {
@@ -332,7 +333,7 @@ async function tampilKlaim(res, k, opsi = {}) {
   });
   const jejak = jejakPart(k);
   const isi = tampil.rincianKlaim({
-    k, dokumen, nama, jejak, peran: saya.peran, giliran: giliran(k), data: identitas(k), batas: batasTagihan(k, jejak),
+    k, dokumen, nama, jejak, peran: saya.peran, giliran: giliran(k), data: identitas(k), batas: batasTagihan(k),
     beda: await sinkron.periksaKlaim(k.id).catch(() => null), // null: blockchain tidak bisa dihubungi
     usulan: rincianSenilai(k, J.DataKlaim, k.nilai_estimasi), tambahan: rincianSenilai(k, J.EstimasiTambahan, k.nilai_tambahan),
     vendor: db.prepare("SELECT * FROM vendor WHERE status = 2 ORDER BY nama").all(),
@@ -372,7 +373,7 @@ const AKSI = {
   async spk(req, k) {
     const { part, jasa, total } = rincianBiaya(req);
     await catat([dariData(J.Spk, { nomorSpk: teks(req, "nomorSpk"), jasa, part, catatan: catatan(req) }), ...dariUnggahan(req, J.Spk)],
-      (d) => kirim(rantai, "terbitkanSpk", k.id, total, part.length, d));
+      (d) => kirim(rantai, "terbitkanSpk", k.id, total, hargaPart(part), d));
   },
   async "tolak-estimasi"(req, k) {
     await catat([dariData(J.Spk, { keputusan: "Estimasi ditolak", catatan: teks(req, "catatan") })], (d) => kirim(rantai, "tolakEstimasi", k.id, d));
@@ -383,13 +384,12 @@ const AKSI = {
     const usulan = rincianSenilai(k, J.EstimasiTambahan, k.nilai_tambahan);
     if (setuju && usulan?.part.length !== k.part_tambahan) throw new Salah("Rincian tambahan belum diterima dari bengkel. Coba lagi sebentar.");
     await catat([dariData(J.Spk, { keputusan: setuju ? "Tambahan disetujui" : "Tambahan ditolak", ...(setuju ? { jasa: usulan.jasa, part: usulan.part } : {}), catatan: catatan(req) })],
-      (d) => kirim(rantai, "putuskanTambahan", k.id, setuju, d));
+      (d) => kirim(rantai, "putuskanTambahan", k.id, setuju, setuju ? hargaPart(usulan.part) : [], d));
   },
   async verifikasi(req, k) {
     const pilihan = ["Terverifikasi", "Minta revisi", "Tolak"];
     const nomor = Number(req.body.keputusan);
     if (!req.body.keputusan || !pilihan[nomor]) throw new Salah("Hasil verifikasi belum dipilih.");
-    if (nomor === 0 && BigInt(k.nilai_tagihan) > batasTagihan(k, jejakPart(k))) throw new Salah("Tagihannya masih memuat part yang dibatalkan. Minta revisi dulu.");
     await catat([dariData(J.HasilVerifikasi, { keputusan: pilihan[nomor], catatan: catatan(req) }), ...dariUnggahan(req, J.HasilVerifikasi)], (d) => kirim(rantai, "verifikasi", k.id, nomor, d));
   },
   // Bengkel
@@ -434,8 +434,9 @@ const AKSI = {
     await catat([dariData(J.FotoProduksi, { tahap: req.body.tahap, catatan: catatan(req) }), ...foto], (d) => kirim(rantai, "catatProduksi", k.id, d));
   },
   async selesai(req, k) {
-    const nilai = angka(req.body.nilai);
-    if (nilai > batasTagihan(k, jejakPart(k))) throw new Salah(`Tagihan maksimal ${tampil.rupiah(batasTagihan(k, jejakPart(k)))}, yaitu nilai SPK dikurangi part yang dibatalkan.`);
+    const batas = batasTagihan(k);
+    const nilai = batas === 0n ? 0n : angka(req.body.nilai); // semua isinya dibatalkan, jadi klaim ditutup tanpa tagihan
+    if (nilai > batas) throw new Salah(`Tagihan maksimal ${tampil.rupiah(batas)}, yaitu nilai SPK dikurangi part yang dibatalkan.`);
     const bukti = wajibUnggah(req, J.BuktiSelesai, "Invoice atau bukti selesai wajib dilampirkan.");
     await catat([dariData(J.BuktiSelesai, { nomorInvoice: teks(req, "nomorInvoice"), catatan: catatan(req) }), ...bukti], (d) => kirim(rantai, "laporkanSelesai", k.id, nilai, d));
   },

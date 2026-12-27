@@ -17,14 +17,14 @@ export function bukaPenyimpanan(idJaringan, idAnggota) {
     PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS klaim (
       id TEXT PRIMARY KEY, bengkel TEXT, asuransi TEXT, adjuster TEXT, status INTEGER, jumlah_part INTEGER, part_selesai INTEGER,
-      nilai_estimasi TEXT, nilai_disetujui TEXT, nilai_tagihan TEXT, nilai_tambahan TEXT, part_tambahan INTEGER);
+      nilai_estimasi TEXT, nilai_disetujui TEXT, nilai_tagihan TEXT, nilai_tambahan TEXT, part_tambahan INTEGER, nilai_dibatalkan TEXT);
     CREATE TABLE IF NOT EXISTS dokumen (
       hash TEXT PRIMARY KEY, klaim_id TEXT, jenis INTEGER, oleh TEXT, waktu INTEGER, urutan INTEGER);
     CREATE TABLE IF NOT EXISTS berkas (hash TEXT PRIMARY KEY, nama TEXT, mime TEXT);
     CREATE TABLE IF NOT EXISTS riwayat (
       kunci TEXT PRIMARY KEY, klaim_id TEXT, isi TEXT, oleh TEXT, waktu INTEGER, blok INTEGER, tx TEXT, urutan INTEGER);
     CREATE TABLE IF NOT EXISTS part (
-      klaim_id TEXT, baris INTEGER, vendor TEXT, status INTEGER, unit TEXT, PRIMARY KEY (klaim_id, baris));
+      klaim_id TEXT, baris INTEGER, vendor TEXT, status INTEGER, unit TEXT, harga TEXT, PRIMARY KEY (klaim_id, baris));
     CREATE TABLE IF NOT EXISTS vendor (alamat TEXT PRIMARY KEY, nama TEXT, status INTEGER);
     CREATE TABLE IF NOT EXISTS pendaftaran (alamat TEXT PRIMARY KEY, nama TEXT, waktu INTEGER);
     CREATE TABLE IF NOT EXISTS penanda (nama TEXT PRIMARY KEY, nilai INTEGER);

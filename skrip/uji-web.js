@@ -94,18 +94,53 @@ const tagihan = (nilai) => bengkel.kirim(`${klaim}/selesai`, { nilai, nomorInvoi
 assert.match((await tagihan("2.200.000")).galat, /maksimal Rp1\.500\.000/);
 lapor("part yang dibatalkan tidak bisa ikut ditagih lewat web");
 
-// Bengkel curang bisa melewati webnya dan langsung ke kontrak. Web asuransi harus tetap menahan.
+// Bengkel curang bisa melewati webnya dan langsung ke kontrak. Kontraknya sendiri harus menolak.
 const { kontrak } = sambung("bengkel");
-await (await kontrak.laporkanSelesai(id, 2_200_000n, [{ hash: ethers.hexlify(ethers.randomBytes(32)), jenis: 8 }], jaringan.mode === "besu" ? { gasPrice: 0 } : {})).wait();
-assert.match((await asuransi.buka(klaim)).teks, /melebihi Rp1\.500\.000/);
-assert.match((await asuransi.kirim(`${klaim}/verifikasi`, { keputusan: "0", catatan: "" })).galat, /part yang dibatalkan/);
-assert.match((await asuransi.kirim(`${klaim}/verifikasi`, { keputusan: "", catatan: "" })).galat, /belum dipilih/);
-lapor("asuransi diperingatkan kalau tagihannya tetap memuat part batal, dan keputusan kosong ditolak");
+const langsung = (nilai) => kontrak.laporkanSelesai.staticCall(id, nilai, [{ hash: ethers.hexlify(ethers.randomBytes(32)), jenis: 8 }]);
+await assert.rejects(langsung(1_500_001n), (galat) => galat.revert?.name === "NilaiTidakValid");
+await langsung(1_500_000n);
+lapor("part batal juga ditolak kontrak kalau bengkel melewati webnya");
 
-sukses(await asuransi.kirim(`${klaim}/verifikasi`, { keputusan: "1", catatan: "Kurangi part batal" }));
-assert.match((await bengkel.buka(klaim)).teks, /Kurangi part batal/);
 sukses(await tagihan("1.500.000"));
+assert.match((await asuransi.kirim(`${klaim}/verifikasi`, { keputusan: "", catatan: "" })).galat, /belum dipilih/);
+lapor("keputusan verifikasi yang kosong ditolak");
+
+sukses(await asuransi.kirim(`${klaim}/verifikasi`, { keputusan: "1", catatan: "Foto kurang jelas" }));
+assert.match((await bengkel.buka(klaim)).teks, /Foto kurang jelas/);
+sukses(await tagihan("1.400.000"));
 sukses(await asuransi.kirim(`${klaim}/verifikasi`, { keputusan: "0", catatan: "" }));
 assert.match((await bengkel.buka(klaim)).teks, /Database lokal sama dengan catatan blockchain/);
 lapor("setelah direvisi, klaim bisa diverifikasi dan tetap cocok dengan blockchain");
+
+// ------------------------------------------ Label hilang dan klaim tanpa tagihan
+const hilang = sukses(await bengkel.kirim("/klaim/baru", isian({ jasa: "", plat: "B 8765 UJ" }), [gambar()]));
+const idHilang = hilang.split("/").at(-1);
+sukses(await adjuster.kirim(`${hilang}/survei`, { catatan: "Sesuai" }, [gambar()]));
+sukses(await asuransi.kirim(`${hilang}/spk`, { nomorSpk: `SPK-${acak()}`, catatan: "", jasa: "", partNama: ["Bemper"], partNomor: ["B1"], partHarga: ["1.000.000"] }));
+sukses(await bengkel.kirim(`${hilang}/pesan`, { baris: 0, nomorPo: `PO-${acak()}`, vendor: v.alamat }));
+const dikirim = await v.kirimPart((await v.minta("/tugas")).pesanan.find((p) => p.klaimId === idHilang), { nomorSuratJalan: `SJ-${acak()}` });
+assert.equal(dikirim.kode, 200, dikirim.galat);
+assert.match((await bengkel.buka(hilang)).teks, /Barang tidak sampai atau labelnya hilang/);
+sukses(await bengkel.kirim(`${hilang}/batal`, { baris: 0, catatan: "Hilang di jalan" }));
+assert.equal((await v.minta("/tugas")).pesanan.find((p) => p.klaimId === idHilang).status, 5);
+assert.equal((await bengkel.kirim(`${hilang}/terima`, { baris: 0, kode: dikirim.label })).kode, 400);
+lapor("part yang sudah dikirim tapi hilang bisa dibatalkan, dan labelnya tidak bisa dipakai lagi");
+
+assert.match((await bengkel.buka(hilang)).teks, /ditutup tanpa tagihan/);
+sukses(await bengkel.kirim(`${hilang}/tambahan`, { catatan: "Pengganti", partNama: "Bemper pengganti", partNomor: "B1", partHarga: "900.000", jasa: "50.000" }, [gambar()]));
+sukses(await asuransi.kirim(`${hilang}/putuskan-tambahan`, { keputusan: "setuju", catatan: "" }));
+assert.deepEqual((await kontrak.ambilPart(idHilang)).map((p) => p.harga), [1_000_000n, 900_000n]);
+sukses(await bengkel.kirim(`${hilang}/batal`, { baris: 1, catatan: "Tidak jadi" }));
+assert.match((await bengkel.kirim(`${hilang}/selesai`, { nilai: "50.001", nomorInvoice: "INV", catatan: "" }, [gambar()])).galat, /maksimal Rp50\.000/);
+sukses(await bengkel.kirim(`${hilang}/selesai`, { nilai: "50.000", nomorInvoice: "INV", catatan: "" }, [gambar()]));
+lapor("part pengganti lewat estimasi tambahan tercatat dengan harganya sendiri");
+
+const kosong = sukses(await bengkel.kirim("/klaim/baru", isian({ jasa: "", plat: "B 1111 UJ" }), [gambar()]));
+sukses(await adjuster.kirim(`${kosong}/survei`, { catatan: "Sesuai" }, [gambar()]));
+sukses(await asuransi.kirim(`${kosong}/spk`, { nomorSpk: `SPK-${acak()}`, catatan: "", jasa: "", partNama: ["Bemper"], partNomor: ["B1"], partHarga: ["1.000.000"] }));
+sukses(await bengkel.kirim(`${kosong}/batal`, { baris: 0, catatan: "Batal semua" }));
+sukses(await bengkel.kirim(`${kosong}/selesai`, { nomorInvoice: "INV", catatan: "" }, [gambar()]));
+sukses(await asuransi.kirim(`${kosong}/verifikasi`, { keputusan: "0", catatan: "" }));
+assert.match((await bengkel.buka(kosong)).teks, /Database lokal sama dengan catatan blockchain/);
+lapor("klaim yang semua partnya batal bisa ditutup tanpa tagihan");
 console.log("\nSemua pengecekan web lolos.");
