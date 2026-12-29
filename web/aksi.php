@@ -45,6 +45,7 @@ function daftarAksi(): array
             $keputusan = teks('keputusan', false);
             if (!in_array($keputusan, ['setuju', 'tolak'], true)) throw new Salah('Keputusan belum dipilih.');
             $setuju = $keputusan === 'setuju';
+            if (!$setuju && catatan() === '') throw new Salah('Tulis alasan penolakannya, supaya bengkel tahu.');
             $usulan = rincianSenilai($k, J::EstimasiTambahan, $k['nilai_tambahan']);
             if ($setuju && (!$usulan || count($usulan['part']) !== $k['part_tambahan'])) throw new Salah('Rincian tambahan belum diterima dari bengkel. Coba lagi sebentar.');
             $data = ['keputusan' => $setuju ? 'Tambahan disetujui' : 'Tambahan ditolak', 'catatan' => catatan()] + ($setuju ? ['jasa' => $usulan['jasa'], 'part' => $usulan['part']] : []);
@@ -54,6 +55,7 @@ function daftarAksi(): array
             $pilihan = ['0' => 'Terverifikasi', '1' => 'Minta revisi', '2' => 'Tolak'];
             $nomor = teks('keputusan', false);
             if (!isset($pilihan[$nomor])) throw new Salah('Hasil verifikasi belum dipilih.');
+            if ($nomor !== '0' && catatan() === '') throw new Salah('Tulis alasannya di catatan, supaya bengkel tahu apa yang kurang.');
             catat([dariData(J::HasilVerifikasi, ['keputusan' => $pilihan[$nomor], 'catatan' => catatan()]), ...dariUnggahan(J::HasilVerifikasi)],
                 fn($d) => rantai()->kirim('verifikasi', $k['id'], (int) $nomor, $d));
         },

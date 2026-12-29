@@ -1,8 +1,10 @@
 // Menguji hal yang pernah salah di web, supaya tidak terulang. Jalankan waktu sistemnya menyala.
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { ethers } from "ethers";
-import { ANGGOTA, bacaJaringan, sambung } from "./config.js";
+import { AKAR, ANGGOTA, bacaJaringan, sambung } from "./config.js";
 import { gambar, masuk, vendor } from "./klien.js";
 
 const jaringan = bacaJaringan();
@@ -10,12 +12,15 @@ const { alamat } = jaringan;
 const lapor = (teks) => console.log(`  ok  ${teks}`);
 const acak = () => crypto.randomBytes(3).toString("hex").toUpperCase();
 const sukses = (r) => { assert.equal(r.kode, 302, r.galat ?? `kode ${r.kode}`); return r.lokasi.split("?")[0]; };
+const logWeb = path.join(AKAR, "data/web.log");
+const peringatanPhp = () => (fs.existsSync(logWeb) ? fs.readFileSync(logWeb, "utf8").match(/PHP (Warning|Notice|Fatal)/g)?.length ?? 0 : 0);
+const peringatanAwal = peringatanPhp();
 const [bengkel, asuransi, adjuster] = await Promise.all(["bengkel", "asuransi-a", "adjuster"].map(masuk));
 const port = Object.values(ANGGOTA).map((a) => a.port);
 
 // ---------------------------------------------------------------- Halaman
 for (const [nama, orang] of Object.entries({ bengkel, asuransi, adjuster }))
-  for (const jalur of ["/", "/daftar-vendor", "/cek", "/jaringan"]) assert.equal((await orang.buka(jalur)).kode, 200, `${nama} ${jalur}`);
+  for (const jalur of ["/", "/daftar-vendor", "/cek", "/jaringan", "/panduan"]) assert.equal((await orang.buka(jalur)).kode, 200, `${nama} ${jalur}`);
 for (const p of port) for (const b of ["web.css", "web.js"]) assert.equal((await fetch(`http://localhost:${p}/aset/${b}`)).status, 200);
 const info = (await bengkel.buka("/jaringan")).teks;
 if (jaringan.mode === "besu") {
@@ -59,7 +64,12 @@ assert.equal((await bengkel.buka(`${klaim}/survei`)).lokasi, klaim);
 lapor("klaim bisa dicari, dan muat ulang setelah kiriman ditolak kembali ke klaimnya");
 
 const sebelum = JSON.parse((await adjuster.buka(`/perubahan?klaim=${id}`)).teks).versi;
-sukses(await adjuster.kirim(`${klaim}/survei`, { catatan: "Sesuai" }, [gambar()]));
+assert.match((await adjuster.buka(klaim)).teks, /Giliran kamu[^]*Survei kendaraan/);
+assert.match((await asuransi.buka(klaim)).teks, /Menunggu Adjuster/);
+const surveiJadi = await adjuster.kirim(`${klaim}/survei`, { catatan: "Sesuai" }, [gambar()]);
+sukses(surveiJadi);
+assert.match((await adjuster.buka(surveiJadi.lokasi)).teks, /Berikutnya giliran Asuransi A\./);
+lapor("halaman klaim menyebut siapa yang ditunggu dan apa tugasnya");
 assert.ok(JSON.parse((await adjuster.buka(`/perubahan?klaim=${id}`)).teks).versi > sebelum);
 sukses(await asuransi.kirim(`${klaim}/spk`, { nomorSpk: `SPK-${acak()}`, catatan: "", jasa: "500.000", partNama: ["Bemper", "Lampu"], partNomor: ["B1", "L1"], partHarga: ["1.000.000", "700.000"] }));
 lapor("perubahan dari langkah baru terdeteksi untuk kabar di layar");
@@ -101,6 +111,7 @@ sukses(await tagihan("1.500.000"));
 assert.match((await asuransi.kirim(`${klaim}/verifikasi`, { keputusan: "", catatan: "" })).galat, /belum dipilih/);
 lapor("keputusan verifikasi yang kosong ditolak");
 
+assert.match((await asuransi.kirim(`${klaim}/verifikasi`, { keputusan: "1", catatan: "" })).galat, /Tulis alasannya/);
 sukses(await asuransi.kirim(`${klaim}/verifikasi`, { keputusan: "1", catatan: "Foto kurang jelas" }));
 assert.match((await bengkel.buka(klaim)).teks, /Foto kurang jelas/);
 sukses(await tagihan("1.400.000"));
@@ -139,4 +150,7 @@ sukses(await bengkel.kirim(`${kosong}/selesai`, { nomorInvoice: "INV", catatan: 
 sukses(await asuransi.kirim(`${kosong}/verifikasi`, { keputusan: "0", catatan: "" }));
 assert.match((await bengkel.buka(kosong)).teks, /Database lokal sama dengan catatan blockchain/);
 lapor("klaim yang semua partnya batal bisa ditutup tanpa tagihan");
+
+assert.equal(peringatanPhp(), peringatanAwal, "Ada peringatan PHP baru di data/web.log");
+lapor("tidak ada peringatan PHP selama pengujian");
 console.log("\nSemua pengecekan web lolos.");

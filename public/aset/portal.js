@@ -4,6 +4,7 @@ const KUNCI = "kunci-vendor";
 const LABEL = "label-vendor";
 let dompet = null;
 let info = null;
+let terakhir = "";
 
 function beri(pesan, salah = false) {
   $("pesan").textContent = pesan;
@@ -70,16 +71,17 @@ const buat = (jenis, isi = {}, ...anak) => {
 
 function kartuPesanan(p) {
   const kartu = buat("section", { className: "kartu" },
-    buat("h2", { textContent: p.data.namaPart }),
+    buat("h3", { textContent: p.data.namaPart }),
     buat("p", { className: "redup", textContent: [p.data.nomorPart, p.data.kendaraan, p.data.nomorPo].filter(Boolean).join(" · ") }));
   const kode = daftarLabel()[`${p.klaimId}:${p.baris}`];
   if (p.bisaKirim) {
-    const isian = (label, name, required) => buat("label", { textContent: label }, buat("input", { name, required, maxLength: 60 }));
+    const isian = (label, name, required) => buat("label", {}, label, required ? "" : buat("span", { className: "boleh", textContent: " (boleh kosong)" }), buat("input", { name, required, maxLength: 60 }));
     const tombol = buat("button", { className: "utama", textContent: "Tanda tangani dan kirim" });
-    const form = buat("form", {}, isian("Nomor surat jalan", "nomorSuratJalan", true), isian("Nomor seri pabrik, kalau ada", "nomorSeri", false), tombol);
+    const form = buat("form", {}, isian("Nomor surat jalan", "nomorSuratJalan", true), isian("Nomor seri pabrik", "nomorSeri", false), tombol);
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       tombol.disabled = true;
+      tombol.textContent = "Mencatat ke blockchain...";
       beri("Mencatat ke blockchain...");
       try { await kirimPart(p, form); beri("Pengiriman tercatat. Tempel labelnya di barang."); } catch (galat) { beri(galat.message, true); }
       await muat();
@@ -103,16 +105,34 @@ async function muat() {
   $("status").hidden = !dompet;
   if (!dompet) return;
   $("alamat").textContent = dompet.address;
-  if (!info) $("keterangan").textContent = "Mengambil data usaha dan pesanan...";
+  if (!info) {
+    $("nama").textContent = "Memuat data usaha";
+    $("keterangan").textContent = "Mengambil pesanan dari blockchain...";
+  }
   try {
     info = await minta("/tugas");
     $("siapa").textContent = info.nama ?? "";
     $("nama").textContent = info.nama ?? "Vendor";
-    $("keterangan").textContent = `Status: ${info.keterangan}`;
+    // Status 0: menunggu adjuster, 1: menunggu asuransi, 2: aktif.
+    $("keterangan").textContent = [
+      "Bacakan kode usaha di bawah waktu adjuster menghubungimu. Jangan bacakan ke orang yang tidak kamu kenal.",
+      "Adjuster sudah mencocokkan kodenya. Tinggal menunggu asuransi mengaktifkan, belum ada yang perlu kamu lakukan.",
+      "Usahamu sudah aktif dan bisa menerima pesanan.",
+    ][info.status];
+    [...$("tahap").children].forEach((li, i) => { li.className = i <= info.status ? "sudah" : i === info.status + 1 ? "kini" : ""; });
+    $("tahap").hidden = info.status === 2;
+    $("usaha").hidden = false;
+    if (info.status === 0) $("usaha").open = true;
     // Kunci ada tapi belum terdaftar, misalnya koneksi putus waktu mendaftar.
     $("daftar").hidden = info.nama !== null;
-    const urut = info.pesanan.sort((a, b) => a.status - b.status);
-    $("pesanan").replaceChildren(...(urut.length ? urut.map(kartuPesanan) : info.status === 2 ? [buat("p", { className: "redup", textContent: "Belum ada pesanan part." })] : []));
+    $("status").hidden = info.nama === null;
+    const kirim = info.pesanan.filter((p) => p.bisaKirim);
+    const lain = info.pesanan.filter((p) => !p.bisaKirim).sort((a, b) => a.status - b.status);
+    const bagian = (judul, isi) => (isi.length ? [buat("h2", {}, `${judul} `, buat("span", { className: "hitung", textContent: isi.length })), ...isi.map(kartuPesanan)] : []);
+    $("pesanan").replaceChildren(...(info.pesanan.length ? [...(kirim.length ? bagian("Perlu dikirim", kirim) : [buat("p", { textContent: "Tidak ada part yang perlu dikirim sekarang." })]), ...bagian("Sudah diproses", lain)]
+      : info.status === 2 ? [buat("p", { className: "kartu", textContent: "Belum ada pesanan. Pesanan muncul di sini begitu bengkel memesan part dari usahamu." })] : []));
+    $("kakiPesanan").hidden = false;
+    terakhir = JSON.stringify(info);
   } catch (galat) { beri(galat.message, true); }
 }
 
@@ -137,6 +157,14 @@ $("cadangkan").addEventListener("click", () => {
   tautan.click();
   beri("Simpan filenya baik-baik. Siapa pun yang memegangnya bisa menandatangani atas nama usahamu.");
 });
+$("salin").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(dompet.address); $("salin").textContent = "Kode tersalin"; } catch { beri("Kodenya tidak bisa disalin otomatis. Blok kodenya, lalu tekan Ctrl+C.", true); }
+});
+// Pesanan baru dicek berkala, kecuali vendor sedang mengisi formulir atau membuka label.
+setInterval(async () => {
+  if (document.hidden || !info?.nama || $("label").open || document.querySelector("#pesanan button:disabled") || [...document.querySelectorAll("#pesanan input")].some((i) => i.value || i === document.activeElement)) return;
+  try { if (JSON.stringify(await minta("/tugas")) !== terakhir) await muat(); } catch { /* dicoba lagi nanti */ }
+}, 10_000);
 $("muatUlang").addEventListener("click", async () => { beri(""); await muat(); });
 $("cetakLabel").addEventListener("click", () => print());
 $("tutup").addEventListener("click", () => $("label").close());

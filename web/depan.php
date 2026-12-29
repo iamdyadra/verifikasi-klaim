@@ -43,17 +43,19 @@ header('Cache-Control: no-store');
 <header class="atas"><div><strong class="pihak">Verifikasi klaim kendaraan</strong></div></header>
 <main>
   <h1>Mau masuk sebagai siapa?</h1>
-  <p class="pengantar">Tiap pihak punya web, database, dan kuncinya sendiri. Yang menghubungkan mereka cuma blockchain. Halaman ini hanya berisi tautan.</p>
-  <?php if (!SIAP): ?><p class="pesan salah" role="alert">Sistem belum disiapkan. Klik dua kali "Mulai Sistem.bat" di folder project, lalu muat ulang halaman ini.</p>
-  <?php elseif (!$nyala): ?><p class="pesan salah" role="alert">Blockchain belum menyala. Buka Docker Desktop, tunggu sekitar satu menit, lalu muat ulang halaman ini. Kalau tetap mati, klik dua kali "Mulai Sistem.bat".</p>
-  <?php elseif ($nyala !== $dipakai): ?><p class="pesan salah" role="alert">Blockchain yang menyala beda dengan yang dipakai web. Klik dua kali "Mulai Sistem.bat" untuk menyamakannya.</p>
-  <?php else: ?><p class="pesan" role="status">Blockchain menyala (<?= $nama[$nyala] ?>).</p><?php endif ?>
+  <p class="pengantar">Satu klaim dikerjakan bergantian oleh beberapa pihak. Pilih salah satu untuk membuka webnya.</p>
+  <?php if (!SIAP): ?><p class="pesan salah panjang" role="alert">Sistem belum disiapkan. Klik dua kali "Mulai Sistem.bat" di folder project, lalu muat ulang halaman ini.</p>
+  <?php elseif (!$nyala): ?><p class="pesan salah panjang" role="alert">Blockchain belum menyala. Buka Docker Desktop, tunggu sekitar satu menit, lalu muat ulang halaman ini. Kalau tetap mati, klik dua kali "Mulai Sistem.bat".</p>
+  <?php elseif ($nyala !== $dipakai): ?><p class="pesan salah panjang" role="alert">Blockchain yang menyala beda dengan yang dipakai web. Klik dua kali "Mulai Sistem.bat" untuk menyamakannya.</p>
+  <?php else: ?><p class="pesan panjang" role="status">Blockchain menyala (<?= $nama[$nyala] ?>).</p><?php endif ?>
   <ul class="klaim pintu">
     <?php foreach ($peran as [$p, $port, $jalur, $judul, $isi]): ?>
     <li data-peran="<?= $p ?>"><a href="http://localhost:<?= $port . $jalur ?>"><strong><?= $judul ?></strong><span><?= $isi ?></span></a></li>
     <?php endforeach ?>
   </ul>
-  <p class="redup">Password empat web pertama ada di berkas rahasia/password.txt.</p>
+  <section class="kartu panjang"><h2>Urutan satu klaim</h2>
+  <ol class="alur"><li><strong>Bengkel</strong> mengajukan estimasi dan foto kerusakan.</li><li><strong>Adjuster</strong> menyurvei kendaraan.</li><li><strong>Asuransi</strong> menerbitkan SPK, izin untuk memperbaiki.</li><li><strong>Bengkel</strong> memesan part, <strong>vendor</strong> mengirimnya dengan label.</li><li><strong>Bengkel</strong> memasang part, lalu menagih.</li><li><strong>Asuransi</strong> memeriksa bukti dan memutuskan.</li></ol></section>
+  <p class="redup">Tiap pihak punya web, database, dan kuncinya sendiri. Yang menghubungkan mereka cuma blockchain. Password empat web pertama ada di berkas rahasia/password.txt.</p>
 </main>
 </body>
 </html>

@@ -1,6 +1,6 @@
 <form class="kartu" method="post" enctype="multipart/form-data" action="/cek">
   <p>Pilih berkas, lalu sidik jarinya dibandingkan dengan catatan blockchain.</p>
-  <label>Berkas<input type="file" name="berkas[]" required></label>
+  <label class="unggah">Berkas <span class="redup">Foto atau dokumen yang mau diperiksa</span><input type="file" name="berkas[]" required></label>
   <button class="utama">Cek berkas</button>
 </form>
 <?php if ($hash): ?>

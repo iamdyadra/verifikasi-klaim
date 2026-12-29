@@ -81,6 +81,13 @@ function waktu(int $detik): string
     return date('j ', $detik) . $bulan[(int) date('n', $detik) - 1] . date(' Y, H.i', $detik);
 }
 
+/** Tanggal dari isian form, 2026-12-20 menjadi 20 Des 2026. */
+function tanggal(mixed $teks): string
+{
+    $t = is_string($teks) ? DateTime::createFromFormat('!Y-m-d', $teks) : false;
+    return $t ? substr(waktu($t->getTimestamp()), 0, -7) : (is_scalar($teks) ? (string) $teks : '');
+}
+
 // --------------------------------------------------------------- Rupiah
 // Dihitung dengan gmp, karena nilai di blockchain boleh lebih besar dari yang muat di angka PHP.
 
@@ -272,6 +279,17 @@ function giliran(array $k): ?string
     if ($k['status'] !== 4) return [null, 'adjuster', 'asuransi', 'bengkel', null, 'asuransi', 'asuransi', 'bengkel', null, null][$k['status']];
     $sisa = array_column(simpan()->semua('SELECT status FROM part WHERE klaim_id = ? AND status NOT IN (4, 5)', $k['id']), 'status');
     return $sisa && array_unique($sisa) === [1] ? 'vendor' : 'bengkel';
+}
+
+/** Yang harus dikerjakan sekarang, dalam kalimat perintah. Kosong kalau klaimnya sudah selesai. */
+function tugasSekarang(array $k): string
+{
+    if ($k['status'] !== 4) return ['', 'Survei kendaraan dan unggah fotonya', 'Terbitkan SPK atau tolak estimasinya', 'Perbaiki estimasi, lalu ajukan ulang', '', 'Setujui atau tolak biaya tambahan', 'Periksa bukti, lalu putuskan tagihannya', 'Lengkapi bukti yang diminta, lalu tagih ulang', '', ''][$k['status']];
+    $jumlah = array_count_values(array_column(simpan()->semua('SELECT status FROM part WHERE klaim_id = ?', $k['id']), 'status'));
+    if (giliran($k) === 'vendor') return "Kirim {$jumlah[1]} part yang sudah dipesan";
+    $tugas = [];
+    foreach ([3 => 'pasang', 2 => 'terima', 0 => 'pesan'] as $status => $kerja) if (!empty($jumlah[$status])) $tugas[] = "$kerja {$jumlah[$status]} part";
+    return $tugas ? ucfirst(implode(', ', $tugas)) : 'Lapor selesai dan kirim tagihan';
 }
 
 /** Menggabungkan status part di blockchain dengan rincian dari berkas SPK, surat jalan, dan foto pasang. */

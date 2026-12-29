@@ -96,12 +96,12 @@ function halamanDaftar(): never
 {
     $salah = segarkan();
     $beda = $salah ? [] : sinkron()->periksaSemua();
-    $daftar = simpan()->semua('SELECT k.*, MAX(r.urutan) AS akhir FROM klaim k JOIN riwayat r ON r.klaim_id = k.id WHERE ? IN (k.bengkel, k.asuransi, k.adjuster) GROUP BY k.id ORDER BY akhir DESC', rantai()->alamat);
-    $daftar = array_map(fn($k) => $k + ['data' => identitas($k), 'giliran' => giliran($k), 'namaAsuransi' => namaPihak($k['asuransi'])], $daftar);
+    $daftar = simpan()->semua('SELECT k.*, MAX(r.urutan) AS akhir, MAX(r.waktu) AS terbaru FROM klaim k JOIN riwayat r ON r.klaim_id = k.id WHERE ? IN (k.bengkel, k.asuransi, k.adjuster) GROUP BY k.id ORDER BY akhir DESC', rantai()->alamat);
+    $daftar = array_map(fn($k) => $k + ['data' => identitas($k), 'giliran' => giliran($k), 'tugas' => tugasSekarang($k), 'namaAsuransi' => namaPihak($k['asuransi'])], $daftar);
     $cari = is_string($_GET['cari'] ?? null) ? trim($_GET['cari']) : '';
     $polos = fn($t) => preg_replace('/[^a-z0-9]/', '', strtolower(is_scalar($t) ? (string) $t : ''));
     $cocok = $cari === '' ? $daftar : array_filter($daftar, fn($k) => array_any([$k['data']['plat'] ?? '', $k['data']['nomorKlaim'] ?? '', $k['data']['kendaraan'] ?? '', $k['namaAsuransi']], fn($t) => str_contains($polos($t), $polos($cari))));
-    halaman('Klaim', tampilan('daftar', ['daftar' => $cocok, 'beda' => $beda, 'cari' => $cari, 'jumlah' => count($daftar)]), salah: $salah, versi: versi());
+    halaman('Klaim', tampilan('daftar', ['daftar' => $cocok, 'beda' => $beda, 'cari' => $cari, 'jumlah' => count($daftar)]), kepala: false, salah: $salah, versi: versi());
 }
 
 function halamanKlaim(array $k, int $kode = 200, ?string $salah = null, ?string $pesan = null): never
@@ -117,7 +117,7 @@ function halamanKlaim(array $k, int $kode = 200, ?string $salah = null, ?string 
         $beda = null;
     }
     halaman(judulKlaim($k), tampilan('klaim', [
-        'k' => $k, 'dokumen' => $dokumen, 'jejak' => jejakPart($k), 'peran' => saya()['peran'], 'giliran' => giliran($k), 'data' => identitas($k), 'batas' => batasTagihan($k), 'beda' => $beda,
+        'k' => $k, 'dokumen' => $dokumen, 'jejak' => jejakPart($k), 'peran' => saya()['peran'], 'giliran' => giliran($k), 'tugas' => tugasSekarang($k), 'data' => identitas($k), 'batas' => batasTagihan($k), 'beda' => $beda,
         'usulan' => rincianSenilai($k, J::DataKlaim, $k['nilai_estimasi']), 'tambahan' => rincianSenilai($k, J::EstimasiTambahan, $k['nilai_tambahan']),
         'vendor' => simpan()->semua('SELECT * FROM vendor WHERE status = 2 ORDER BY nama'),
         'riwayat' => simpan()->semua('SELECT * FROM riwayat WHERE klaim_id = ? ORDER BY urutan DESC', $k['id']),
@@ -192,6 +192,14 @@ function cekBerkas(): never
 
 // --------------------------------------------------------------- Pilih halaman
 
+/** Sambungan pesan sukses, supaya yang baru mengirim tahu siapa yang bergerak berikutnya. */
+function kabarGiliran(array $k): string
+{
+    $giliran = giliran($k);
+    if (!$giliran) return ' Klaim ini sudah selesai.';
+    return $giliran === saya()['peran'] ? ' Berikutnya masih giliran kamu.' : ' Berikutnya giliran ' . (isset($k[$giliran]) ? namaPihak($k[$giliran]) : $giliran) . '.';
+}
+
 const TERSIMPAN = 'Tersimpan dan sudah tercatat di blockchain.';
 $oke = isset($_GET['ok']) ? TERSIMPAN : null;
 $klaimIni = null;
@@ -201,6 +209,7 @@ try {
         if ($jalur === '/klaim/baru') formKlaim();
         if ($jalur === '/jaringan') halamanJaringan();
         if ($jalur === '/cek') halaman('Cek keaslian berkas', tampilan('cek', ['hash' => null, 'klaim' => null]));
+        if ($jalur === '/panduan') halaman('Panduan', tampilan('panduan', ['peran' => saya()['peran']]));
         if ($jalur === '/daftar-vendor') halamanVendor(salah: segarkan(), pesan: $oke);
         if ($jalur === '/perubahan') {
             segarkan();
@@ -212,7 +221,7 @@ try {
         if (preg_match('#^/klaim/([^/]+)$#D', $jalur, $cocok)) {
             $salah = segarkan();
             $k = klaimSaya($cocok[1]) ?? halaman('Klaim tidak ditemukan', tampilan('klaim-hilang'), 404);
-            halamanKlaim($k, salah: $salah, pesan: $oke);
+            halamanKlaim($k, salah: $salah, pesan: $oke ? $oke . kabarGiliran($k) : null);
         }
     }
     if ($metode === 'POST') {

@@ -1,6 +1,6 @@
 <?php
-$menu = ['/' => 'Klaim'] + (saya()['peran'] === 'bengkel' ? ['/klaim/baru' => 'Ajukan klaim'] : []) + ['/daftar-vendor' => 'Vendor', '/cek' => 'Cek berkas', '/jaringan' => 'Jaringan'];
-$sini = ['Klaim' => '/', 'Ajukan klaim' => '/klaim/baru', 'Vendor part' => '/daftar-vendor', 'Cek keaslian berkas' => '/cek', 'Jaringan' => '/jaringan'][$judul] ?? null;
+$menu = ['/' => 'Klaim'] + (saya()['peran'] === 'bengkel' ? ['/klaim/baru' => 'Ajukan klaim'] : []) + ['/daftar-vendor' => 'Vendor', '/cek' => 'Cek berkas', '/jaringan' => 'Jaringan', '/panduan' => 'Panduan'];
+$sini = ['Klaim' => '/', 'Ajukan klaim' => '/klaim/baru', 'Vendor part' => '/daftar-vendor', 'Cek keaslian berkas' => '/cek', 'Jaringan' => '/jaringan', 'Panduan' => '/panduan'][$judul] ?? null;
 ?>
 <!doctype html>
 <html lang="id">
@@ -24,9 +24,9 @@ $sini = ['Klaim' => '/', 'Ajukan klaim' => '/klaim/baru', 'Vendor part' => '/daf
   <?php endif ?>
 </div></header>
 <main id="isi">
-<?php if ($kepala): ?><h1><?= e($judul) ?></h1><?php endif ?>
 <?php if ($salah): ?><p class="pesan salah" role="alert"><?= e($salah) ?></p>
 <?php elseif ($pesan): ?><p class="pesan" role="status"><?= e($pesan) ?></p><?php endif ?>
+<?php if ($kepala): ?><h1><?= e($judul) ?></h1><?php endif ?>
 <?= $isi /* sudah berupa HTML dari berkas tampilan lain */ ?>
 </main>
 </body>

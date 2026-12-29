@@ -1,15 +1,20 @@
 <?php require_once __DIR__ . '/bagian.php' ?>
-<form class="kartu" data-catat method="post" enctype="multipart/form-data" action="/klaim/baru">
+<p class="pengantar">Isi tiga bagian di bawah. Setelah dikirim, adjuster menyurvei kendaraannya, lalu asuransi memutuskan SPK.</p>
+<form class="kartu panjang" data-catat method="post" enctype="multipart/form-data" action="/klaim/baru">
+  <section><h2>1. Kendaraan dan klaim</h2>
   <div class="dua">
-    <?= kolom('Nomor klaim', 'nomorKlaim'), kolom('Nomor polisi kendaraan', 'plat'), kolom('Kendaraan dan tahun', 'kendaraan') ?>
-    <label>Tanggal kejadian<input type="date" name="tanggal" required></label>
+    <?= kolom('Nomor polisi', 'plat', 'B 1234 CD'), kolom('Kendaraan dan tahun', 'kendaraan', 'Avanza 2021'), kolom('Nomor klaim', 'nomorKlaim', 'KLM-0012') ?>
+    <label>Tanggal kejadian <span class="redup">Tidak boleh lewat dari hari ini</span><input type="date" name="tanggal" required max="<?= date('Y-m-d') ?>"></label>
     <?php foreach (['asuransi' => 'Asuransi', 'adjuster' => 'Adjuster'] as $peran => $label): ?>
-    <label><?= $label ?><select name="<?= $peran ?>">
+    <label><?= $label ?> <span class="redup"><?= $peran === 'asuransi' ? 'Yang menanggung kendaraan ini' : 'Yang akan menyurvei' ?></span><select name="<?= $peran ?>">
       <?php foreach (denganPeran($peran) as $alamat => $a): ?><option value="<?= e($alamat) ?>"><?= e($a['nama']) ?></option><?php endforeach ?>
     </select></label>
     <?php endforeach ?>
-  </div>
-  <label>Kerusakan<textarea name="kerusakan" rows="3" required maxlength="1000"></textarea></label>
-  <?= isianBiaya(), unggahan('Foto kerusakan (JPG, PNG, WEBP, atau PDF)', true) ?>
+  </div></section>
+  <section><h2>2. Kerusakan</h2>
+  <label>Apa yang rusak? <span class="redup">Contoh: bemper depan pecah, lampu kiri retak</span><textarea name="kerusakan" rows="3" required maxlength="1000"></textarea></label>
+  <?= unggahan('Foto kerusakan', true) ?></section>
+  <section><h2>3. Estimasi biaya</h2>
+  <?= isianBiaya() ?></section>
   <button class="utama">Ajukan klaim</button>
 </form>

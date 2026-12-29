@@ -84,11 +84,13 @@ Datanya tetap ada walau dimatikan. Kalau aturan di kontraknya diubah, `npm run m
 |---|---|
 | `npm test` | 38 tes aturan smart contract |
 | `npm run contoh` | Alur lengkap lewat web, 14 pengecekan |
-| `npm run uji-web` | 15 pengecekan untuk kesalahan web yang pernah terjadi, termasuk apakah berkas rahasia bisa dibuka |
+| `npm run uji-web` | 17 pengecekan untuk kesalahan web yang pernah terjadi, termasuk apakah berkas rahasia bisa dibuka |
 | `npm run uji-php` | Tanda tangan dan bentuk data blockchain dari PHP dicocokkan dengan ethers.js |
 | `npm run bandingkan` | 5 kecurangan dicoba di 4 rancangan: database biasa, rantai hash, tanda tangan, dan sistem ini |
 | `npm run ukur` | Waktu simpan blockchain dan SQLite |
 | `npm run uji-jaringan` | Akun tak dikenal, 1 node mati, 2 node mati, pulih (khusus Besu) |
+
+Baru pertama kali memakai webnya? Buka menu **Panduan**: isinya urutan satu klaim, bagian tiap pihak, dan arti istilah seperti SPK dan PO.
 
 ## Data apa yang masuk blockchain
 
