@@ -1,6 +1,7 @@
 /* Cuma yang khusus portal vendor. Sisanya memakai web.css. */
-main { max-width: 660px; }
-#siapa { margin-left: auto; }
+main > :not(dialog) { max-width: 620px; }
+.atas .pihak { margin-right: 0; }
+#siapa { margin-right: auto; }
 #pesanan h2 { margin: 28px 0 12px; }
 #pesanan h3 { font-size: 18px; }
 #pesanan .kartu > p { margin: 4px 0 14px; }

@@ -1,11 +1,9 @@
-// Mengukur waktu simpan di blockchain dan SQLite. Memakai kontrak terpisah supaya data klaim tidak tercampur.
+// Mengukur waktu simpan di blockchain dan MySQL. Memakai kontrak terpisah supaya data klaim tidak tercampur.
 import crypto from "node:crypto";
-import fs from "node:fs";
 import os from "node:os";
-import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { ethers } from "ethers";
 import { bacaKontrak, sambung } from "./config.js";
+import { ukurDatabase } from "./database.js";
 
 const acak = () => `0x${crypto.randomBytes(32).toString("hex")}`;
 const ringkas = (nama, ms) => {
@@ -41,12 +39,4 @@ const struk = await Promise.all(terkirim.map((t) => t.wait()));
 const detik = (performance.now() - mulai) / 1000;
 console.log(`Blockchain, ${JUMLAH} beruntun: ${detik.toFixed(1)} detik, ${(JUMLAH / detik).toFixed(1)} transaksi/detik, gagal ${struk.filter((s) => s.status !== 1).length}`);
 
-const folder = fs.mkdtempSync(path.join(os.tmpdir(), "ukur-"));
-const db = new DatabaseSync(path.join(folder, "uji.db"));
-db.exec("CREATE TABLE k (id TEXT PRIMARY KEY, nilai INTEGER, hash TEXT)");
-const isi = db.prepare("INSERT INTO k VALUES (?, ?, ?)");
-const lokal = [];
-for (let i = 0; i < 200; i++) { const m = performance.now(); isi.run(acak(), 5_000_000, acak()); lokal.push(performance.now() - m); }
-ringkas("SQLite, satu per satu", lokal);
-db.close();
-fs.rmSync(folder, { recursive: true });
+ringkas("MySQL, satu per satu", ukurDatabase(200));

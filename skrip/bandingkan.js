@@ -4,9 +4,9 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { ethers } from "ethers";
 import { AKAR, sambung } from "./config.js";
+import { kueri } from "./database.js";
 import { KIRIM_PART, masuk } from "./klien.js";
 
 const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
@@ -62,13 +62,11 @@ for (const [nama, r] of Object.entries(PEMBANDING)) {
 // Rancangan 4: sistem yang sebenarnya. Database lokal bengkel dirusak langsung, lalu dilihat apakah webnya memberi tahu.
 const rantai = sambung("bengkel");
 const bengkel = await masuk("bengkel");
-const folder = path.join(AKAR, "data", rantai.jaringan.id, "bengkel");
-const lokasi = (hash) => path.join(folder, "berkas", hash);
-const db = new DatabaseSync(path.join(folder, "lokal.db"));
-db.exec("PRAGMA busy_timeout = 5000");
-const klaim = db.prepare("SELECT * FROM klaim WHERE status = 8 LIMIT 1").get();
+const lokasi = (hash) => path.join(AKAR, "data", rantai.jaringan.id, "bengkel", "berkas", hash);
+const sql = (perintah, ...isi) => kueri("bengkel", perintah, ...isi);
+const [klaim] = sql("SELECT * FROM klaim WHERE status = 8 LIMIT 1");
 if (!klaim) throw new Error("Belum ada klaim terverifikasi. Jalankan npm run contoh dulu.");
-const foto = db.prepare("SELECT hash FROM dokumen WHERE klaim_id = ? AND jenis = 1").get(klaim.id).hash;
+const foto = sql("SELECT hash FROM dokumen WHERE klaim_id = ? AND jenis = 1", klaim.id)[0].hash;
 
 async function halaman(jalur) {
   const r = await bengkel.buka(jalur);
@@ -82,14 +80,14 @@ if ((await adaBeda()) || (await fotoBerubah())) throw new Error("Data awal sudah
 
 async function coba(rusak, periksa, pulih) {
   rusak();
-  try { return await periksa(); } finally { pulih(); }
+  try { return await periksa(); } finally { await pulih(); }
 }
-const ubahNilai = (n) => db.prepare("UPDATE klaim SET nilai_disetujui = ? WHERE id = ?").run(n, klaim.id);
+const ubahNilai = (n) => sql("UPDATE klaim SET nilai_disetujui = ? WHERE id = ?", n, klaim.id);
 const nilaiDiubah = await coba(() => ubahNilai("9000000"), adaBeda, () => ubahNilai(klaim.nilai_disetujui));
 
 /** Mencoba langsung ke kontrak dengan tanda tangan bengkel, untuk part yang memang sedang menunggu vendor. */
 async function palsukanVendor() {
-  const part = db.prepare("SELECT p.* FROM part p JOIN klaim k ON k.id = p.klaim_id WHERE p.status = 1 AND k.status = 4 LIMIT 1").get();
+  const [part] = sql("SELECT p.* FROM part p JOIN klaim k ON k.id = p.klaim_id WHERE p.status = 1 AND k.status = 4 LIMIT 1");
   if (!part) throw new Error("Tidak ada part yang menunggu vendor. Jalankan npm run contoh lagi.");
   const [unit, suratJalan] = [1, 2].map(() => ethers.hexlify(ethers.randomBytes(32)));
   const domain = { name: "VerifikasiKlaim", version: "1", chainId: (await rantai.provider.getNetwork()).chainId, verifyingContract: rantai.jaringan.kontrak };
@@ -103,9 +101,7 @@ hasil["4. Sistem ini (blockchain)"] = {
   "Isi foto diganti": await coba(() => fs.appendFileSync(lokasi(foto), "x"), fotoBerubah, () => fs.writeFileSync(lokasi(foto), isiFoto)),
   // Menghitung ulang hash lokal tidak ada gunanya: pembandingnya ada di node pihak lain.
   "Nilai diubah lalu hash dihitung ulang": nilaiDiubah,
-  "Catatan terakhir dihapus": await coba(
-    () => db.prepare("DELETE FROM klaim WHERE id = ?").run(klaim.id), adaBeda,
-    () => db.prepare(`INSERT INTO klaim VALUES (${Object.keys(klaim).map(() => "?").join(",")})`).run(...Object.values(klaim))),
+  "Catatan terakhir dihapus": await coba(() => sql("DELETE FROM klaim WHERE id = ?", klaim.id), adaBeda, () => bengkel.formulir("/salin-ulang", {})),
   "Bengkel memalsukan konfirmasi vendor": await palsukanVendor(),
 };
 if ((await adaBeda()) || (await fotoBerubah())) throw new Error("Data tidak kembali seperti semula.");

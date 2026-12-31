@@ -36,9 +36,17 @@ final class Sinkron
         $this->ambilBerkasKurang();
     }
 
-    private function salinCatatan(): void
+    /** Membuang salinan lokal, lalu menyalin semuanya lagi dari blockchain. Dipakai kalau database lokal diubah orang. */
+    public function salinUlang(): void
     {
-        $terakhir = (int) ($this->simpan->nilai("SELECT nilai FROM penanda WHERE nama = 'blok'") ?: $this->rantai->jaringan['blokAwal'] - 1);
+        $this->bergantian('sinkron', fn() => $this->salinCatatan(dariAwal: true));
+        $this->ambilBerkasKurang();
+    }
+
+    private function salinCatatan(bool $dariAwal = false): void
+    {
+        $terakhir = $dariAwal ? 0 : (int) $this->simpan->nilai("SELECT nilai FROM penanda WHERE nama = 'blok'");
+        $terakhir = max($terakhir, $this->rantai->jaringan['blokAwal'] - 1);
         $sekarang = $this->rantai->blokTerakhir();
         if ($sekarang <= $terakhir) return;
         $peristiwa = $this->rantai->peristiwa($terakhir + 1, $sekarang);
@@ -52,9 +60,11 @@ final class Sinkron
         $db = $this->simpan->db;
         $db->beginTransaction();
         try {
-            foreach ($peristiwa as $p) $this->simpanPeristiwa($p, $waktuBlok[$p['blok']]);
+            if ($dariAwal) foreach (['klaim', 'vendor'] as $tabel) $db->exec("DELETE FROM $tabel");
+            // Klaimnya dulu, karena part, dokumen, dan riwayat menunjuk ke situ.
             foreach ($rincian as $id => $r) $this->simpanKlaim($id, $r);
-            $this->simpan->jalankan("INSERT OR REPLACE INTO penanda VALUES ('blok', ?)", $sekarang);
+            foreach ($peristiwa as $p) $this->simpanPeristiwa($p, $waktuBlok[$p['blok']]);
+            $this->simpan->jalankan("REPLACE INTO penanda VALUES ('blok', ?)", $sekarang);
             $db->commit();
         } catch (Throwable $galat) {
             $db->rollBack();
@@ -82,7 +92,7 @@ final class Sinkron
     {
         $isi = $p['isi'];
         if ($p['nama'] === 'VendorBerubah') {
-            $this->simpan->jalankan('INSERT OR REPLACE INTO vendor VALUES (?, ?, ?)', $isi['vendor'], $isi['nama'], $isi['status']);
+            $this->simpan->jalankan('REPLACE INTO vendor VALUES (?, ?, ?)', $isi['vendor'], mb_scrub($isi['nama'], 'UTF-8'), $isi['status']);
             return;
         }
         $urutan = $p['blok'] * 10_000 + $p['urutan'];
@@ -91,16 +101,21 @@ final class Sinkron
             'PartBerubah' => 'Part ' . ($isi['baris'] + 1) . ': ' . STATUS_PART[$isi['status']],
             'DokumenDicatat' => JENIS[$isi['jenis']] . ' dicatat',
         };
-        if ($p['nama'] === 'DokumenDicatat') $this->simpan->jalankan('INSERT OR REPLACE INTO dokumen VALUES (?, ?, ?, ?, ?, ?)', $isi['hash'], $isi['klaimId'], $isi['jenis'], $isi['oleh'], $waktu, $urutan);
-        $this->simpan->jalankan('INSERT OR REPLACE INTO riwayat VALUES (?, ?, ?, ?, ?, ?, ?, ?)', "{$p['tx']}:{$p['urutan']}", $isi['klaimId'], $cerita, $isi['oleh'], $waktu, $p['blok'], $p['tx'], $urutan);
+        if ($p['nama'] === 'DokumenDicatat') $this->simpan->jalankan('REPLACE INTO dokumen VALUES (?, ?, ?, ?, ?, ?)', $isi['hash'], $isi['klaimId'], $isi['jenis'], $isi['oleh'], $waktu, $urutan);
+        $this->simpan->jalankan('REPLACE INTO riwayat VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', "{$p['tx']}:{$p['urutan']}", $isi['klaimId'], $cerita, $isi['baris'] ?? null, $isi['ke'] ?? $isi['status'] ?? null, $isi['oleh'], $waktu, $p['blok'], $p['tx'], $urutan);
     }
 
     private function simpanKlaim(string $id, array $r): void
     {
         $k = $r['klaim'];
-        $this->simpan->jalankan('INSERT OR REPLACE INTO klaim VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', $id, $k['bengkel'], $k['asuransi'], $k['adjuster'], $k['status'], $k['jumlahPart'], $k['partSelesai'],
-            $k['nilaiEstimasi'], $k['nilaiDisetujui'], $k['nilaiTagihan'], $k['nilaiTambahan'], $k['partTambahan'], $k['nilaiDibatalkan']);
-        foreach ($r['part'] as $baris => $p) $this->simpan->jalankan('INSERT OR REPLACE INTO part VALUES (?, ?, ?, ?, ?, ?)', $id, $baris, $p['vendor'], $p['status'], $p['unit'], $p['harga']);
+        $isi = [
+            'bengkel' => $k['bengkel'], 'asuransi' => $k['asuransi'], 'adjuster' => $k['adjuster'], 'status' => $k['status'], 'jumlah_part' => $k['jumlahPart'], 'part_selesai' => $k['partSelesai'],
+            'nilai_estimasi' => $k['nilaiEstimasi'], 'nilai_disetujui' => $k['nilaiDisetujui'], 'nilai_tagihan' => $k['nilaiTagihan'], 'nilai_tambahan' => $k['nilaiTambahan'], 'part_tambahan' => $k['partTambahan'], 'nilai_dibatalkan' => $k['nilaiDibatalkan'],
+        ];
+        // Bukan REPLACE, karena REPLACE menghapus barisnya dulu, dan part serta riwayatnya ikut terhapus.
+        $ganti = implode(', ', array_map(fn($n) => "$n = VALUES($n)", array_keys($isi)));
+        $this->simpan->jalankan('INSERT INTO klaim (id, ' . implode(', ', array_keys($isi)) . ') VALUES (?' . str_repeat(', ?', count($isi)) . ") ON DUPLICATE KEY UPDATE $ganti", $id, ...array_values($isi));
+        foreach ($r['part'] as $baris => $p) $this->simpan->jalankan('REPLACE INTO part VALUES (?, ?, ?, ?, ?, ?)', $id, $baris, $p['vendor'], $p['status'], $p['unit'], $p['harga']);
     }
 
     private function ambilBerkasKurang(): void

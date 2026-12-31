@@ -248,10 +248,27 @@ describe("VerifikasiKlaim", () => {
       await expect(kirim({ id: ID2 })).to.be.revertedWithCustomError(k, "UnitSudahDipakai").withArgs(ID);
     });
 
-    it("part yang sudah diterima, terpasang, atau batal tidak bisa dibatalkan", async () => {
+    it("part yang diterima tapi rusak bisa dibatalkan, dan gantinya lewat persetujuan asuransi", async () => {
       await kirim();
       await terima();
-      await galat(batal(), "StatusPartTidakSesuai");
+      await batal();
+      expect(await statusPart()).to.equal(P.Dibatalkan);
+      await galat(pasang(), "StatusPartTidakSesuai");
+      await k.connect(bengkel).ajukanTambahan(ID, 1_000_000n, 1, dok(10));
+      await k.connect(asuransi).putuskanTambahan(ID, true, harga(1), dok(3));
+      await pesan(ID, 1);
+      await galat(kirim({ baris: 1 }), "UnitSudahDipakai");
+      await kirim({ baris: 1, unit: h("LABEL-2") });
+      await terima(h("LABEL-2"), ID, 1);
+      await pasang(ID, 1);
+      await galat(selesai(4_500_001n), "NilaiTidakValid");
+      await selesai(4_500_000n);
+      expect(await status()).to.equal(S.MenungguVerifikasi);
+    });
+
+    it("part yang sudah terpasang atau batal tidak bisa dibatalkan", async () => {
+      await kirim();
+      await terima();
       await pasang();
       await galat(batal(), "StatusPartTidakSesuai");
       await sampaiSpk(ID2);

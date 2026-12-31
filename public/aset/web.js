@@ -159,7 +159,7 @@ if (semuaFoto.length) {
 // ------------------------------------------------------- Mengirim formulir
 const SIMPANAN = "isian-terakhir";
 const kunciForm = (form) => `${new URL(form.action).pathname}#${form.elements.baris?.value ?? ""}`;
-const ditolak = document.querySelector('[role="alert"]');
+const ditolak = document.getElementById("salah");
 
 // Kalau kiriman ditolak, isian sebelumnya dikembalikan supaya tidak mengetik ulang dari awal.
 try {
@@ -186,7 +186,7 @@ function ringkasan(form) {
   return [
     form.querySelector(".pilihan :checked")?.closest("label").querySelector("strong").textContent,
     form.querySelector(".total")?.firstChild.textContent, nilai && `Tagihan Rp${nilai}`,
-    form.closest(".part")?.querySelector("h3").textContent, form.elements.catatan?.value && `Catatan: ${form.elements.catatan.value}`,
+    form.dataset.tentang, form.elements.catatan?.value && `Catatan: ${form.elements.catatan.value}`,
   ].filter(Boolean);
 }
 function tanyakan(form, tombol) {
@@ -227,6 +227,13 @@ for (const form of document.querySelectorAll("form[data-catat]")) {
 }
 
 // ------------------------------------------------ Kabar dari pihak lain
+const terbukaAwal = document.querySelectorAll("details[open]").length;
+/** Halaman tidak dimuat ulang sendiri selama pengguna mengisi sesuatu, melihat foto, atau membuka rincian. */
+function sedangDipakai() {
+  const terisi = (i) => (i.type === "file" ? i.files.length > 0 : i.type === "radio" ? i.checked : i.type !== "hidden" && i.value !== i.defaultValue);
+  return Boolean(document.querySelector("dialog[open]")) || document.querySelectorAll("details[open]").length !== terbukaAwal
+    || [...document.querySelectorAll("main input, main textarea")].some((i) => i === document.activeElement || terisi(i));
+}
 const { versi, klaim } = document.body.dataset;
 if (versi !== undefined) {
   const jeda = setInterval(async () => {
@@ -235,7 +242,9 @@ if (versi !== undefined) {
       const j = await fetch(`/perubahan${klaim ? `?klaim=${klaim}` : ""}`);
       if (!j.ok || j.redirected || (await j.json()).versi <= Number(versi)) return;
       clearInterval(jeda);
-      const kabar = buat("p", { className: "kabar" }, "Ada perubahan baru.", buat("a", { href: klaim ? `/klaim/${klaim}` : "/", textContent: "Muat ulang" }));
+      const alamat = klaim ? `/klaim/${klaim}` : location.pathname + location.search;
+      if (!sedangDipakai()) return location.replace(alamat);
+      const kabar = buat("p", { className: "kabar" }, "Ada perubahan baru.", buat("a", { href: alamat, textContent: "Muat ulang" }));
       kabar.setAttribute("role", "status");
       document.body.append(kabar);
     } catch { /* server sedang mati, dicoba lagi nanti */ }

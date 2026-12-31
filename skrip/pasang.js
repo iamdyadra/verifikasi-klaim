@@ -38,7 +38,6 @@ export async function pasang(mode) {
   const rpc = Object.fromEntries(id.map((n, i) => [n, `http://127.0.0.1:${mode === "besu" ? 8545 + i : 8545}`]));
   // Alamat pembuat blok tiap node, supaya halaman Jaringan bisa menyebut namanya.
   const validator = mode === "besu" ? Object.fromEntries(id.map((n) => [n, ethers.computeAddress(anggota[n].kunciNode)])) : {};
-  if (mode === "besu") console.log("Menunggu node blockchain siap. Kalau baru dinyalakan, bisa sampai satu menit...");
   await tungguNode(rpc.bengkel);
   const { abi, bytecode, deployedBytecode } = bacaKontrak();
   const provider = new ethers.JsonRpcProvider(rpc.bengkel, undefined, { cacheTimeout: -1, pollingInterval: 500 });
@@ -54,11 +53,11 @@ export async function pasang(mode) {
         tulis(berkas, lama);
         return lama;
       }
-      if (terpasang === "0x") console.log(`Kontrak lama ${lama.kontrak} tidak ada di jaringan Besu ini, jadi dipasang kontrak baru.`);
+      if (terpasang === "0x") console.log(`\nKontrak lama ${lama.kontrak} tidak ada di jaringan Besu ini, jadi dipasang kontrak baru.`);
       else {
         const arsip = path.join(AKAR, "jaringan-besu", `kontrak-${lama.id}.json`);
         tulis(arsip, lama);
-        console.log(`Aturan kontraknya berubah, jadi dipasang kontrak baru dan daftar klaim mulai dari kosong.\nKlaim lama tidak dihapus. Alamat kontraknya disimpan di jaringan-besu/${path.basename(arsip)}.`);
+        console.log(`\nAturan kontraknya berubah, jadi dipasang kontrak baru dan daftar klaim mulai dari kosong.\nKlaim lama tidak dihapus. Alamat kontraknya disimpan di jaringan-besu/${path.basename(arsip)}.`);
       }
     }
   }

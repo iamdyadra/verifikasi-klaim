@@ -151,7 +151,11 @@ final class Rantai
     private function tungguTercatat(string $hash): void
     {
         for ($batas = microtime(true) + 60; microtime(true) < $batas; usleep(200_000)) {
-            $struk = $this->rpc('eth_getTransactionReceipt', [$hash]);
+            try {
+                $struk = $this->rpc('eth_getTransactionReceipt', [$hash]);
+            } catch (RantaiMati) {
+                continue; // transaksinya sudah diterima node, jadi ditunggu sampai menjawab lagi, bukan dianggap gagal
+            }
             if (!$struk) continue;
             if (hexdec($struk['status']) !== 1) throw new Ditolak('TransaksiGagal');
             return;

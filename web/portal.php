@@ -38,7 +38,7 @@ function vendorDaftar(string $alamat, array $isi): array
 {
     $nama = is_string($isi['nama'] ?? null) ? trim($isi['nama']) : '';
     if ($nama === '' || strlen($nama) > 60) throw new Salah('Nama usaha wajib diisi, maksimal 60 huruf.');
-    if (!vendorDari($alamat)) simpan()->jalankan('INSERT OR REPLACE INTO pendaftaran VALUES (?, ?, ?)', $alamat, $nama, time() * 1000);
+    if (!vendorDari($alamat)) simpan()->jalankan('REPLACE INTO pendaftaran VALUES (?, ?, ?)', $alamat, $nama, time() * 1000);
     return ['ok' => true];
 }
 

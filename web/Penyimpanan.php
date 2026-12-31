@@ -1,5 +1,5 @@
 <?php
-// Penyimpanan milik SATU pihak: database SQLite dan folder berkas di komputernya sendiri.
+// Penyimpanan milik SATU pihak: database MySQL dengan akunnya sendiri, dan folder berkas di komputernya sendiri.
 declare(strict_types=1);
 
 function sidikJari(string $isi): string
@@ -7,34 +7,38 @@ function sidikJari(string $isi): string
     return '0x' . hash('sha256', $isi);
 }
 
+/** MySQL tidak menjawab, atau databasenya belum disiapkan untuk jaringan yang sedang dipakai. */
+class DatabaseMati extends Exception {}
+
 final class Penyimpanan
 {
+    public const OPSI = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false, PDO::ATTR_TIMEOUT => 3];
+
     public readonly PDO $db;
     public readonly string $folder;
 
-    public function __construct(string $idJaringan, string $idAnggota)
+    public function __construct(array $jaringan, string $idAnggota, string $sandi)
     {
-        $this->folder = AKAR . "/data/$idJaringan/$idAnggota";
+        $this->folder = AKAR . "/data/{$jaringan['id']}/$idAnggota";
         if (!is_dir("{$this->folder}/berkas")) @mkdir("{$this->folder}/berkas", 0700, true);
-        $this->db = new PDO("sqlite:{$this->folder}/lokal.db", options: [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
-        $this->db->exec('PRAGMA busy_timeout = 5000');
-        if ($this->db->query("SELECT count(*) FROM sqlite_master WHERE name = 'gagal_masuk'")->fetchColumn()) return;
-        $this->db->exec('PRAGMA journal_mode = WAL');
-        $this->db->exec('
-            CREATE TABLE IF NOT EXISTS klaim (
-              id TEXT PRIMARY KEY, bengkel TEXT, asuransi TEXT, adjuster TEXT, status INTEGER, jumlah_part INTEGER, part_selesai INTEGER,
-              nilai_estimasi TEXT, nilai_disetujui TEXT, nilai_tagihan TEXT, nilai_tambahan TEXT, part_tambahan INTEGER, nilai_dibatalkan TEXT);
-            CREATE TABLE IF NOT EXISTS dokumen (
-              hash TEXT PRIMARY KEY, klaim_id TEXT, jenis INTEGER, oleh TEXT, waktu INTEGER, urutan INTEGER);
-            CREATE TABLE IF NOT EXISTS berkas (hash TEXT PRIMARY KEY, nama TEXT, mime TEXT);
-            CREATE TABLE IF NOT EXISTS riwayat (
-              kunci TEXT PRIMARY KEY, klaim_id TEXT, isi TEXT, oleh TEXT, waktu INTEGER, blok INTEGER, tx TEXT, urutan INTEGER);
-            CREATE TABLE IF NOT EXISTS part (
-              klaim_id TEXT, baris INTEGER, vendor TEXT, status INTEGER, unit TEXT, harga TEXT, PRIMARY KEY (klaim_id, baris));
-            CREATE TABLE IF NOT EXISTS vendor (alamat TEXT PRIMARY KEY, nama TEXT, status INTEGER);
-            CREATE TABLE IF NOT EXISTS pendaftaran (alamat TEXT PRIMARY KEY, nama TEXT, waktu INTEGER);
-            CREATE TABLE IF NOT EXISTS penanda (nama TEXT PRIMARY KEY, nilai INTEGER);
-            CREATE TABLE IF NOT EXISTS gagal_masuk (waktu INTEGER);');
+        try {
+            $this->db = new PDO('mysql:host=127.0.0.1;charset=utf8mb4;dbname=' . self::nama($jaringan['mode'], $idAnggota), self::akun($idAnggota), $sandi, self::OPSI);
+            $siap = $this->nilai("SELECT nilai FROM penanda WHERE nama = 'jaringan'") === $jaringan['id'];
+        } catch (PDOException $galat) {
+            throw new DatabaseMati($galat->getMessage(), previous: $galat);
+        }
+        if (!$siap) throw new DatabaseMati("Database $idAnggota belum disiapkan untuk jaringan {$jaringan['id']}");
+    }
+
+    /** Simulasi punya database sendiri, supaya data yang tersimpan di Besu tidak tercampur. */
+    public static function nama(string $mode, string $idAnggota): string
+    {
+        return ($mode === 'besu' ? 'klaim_' : 'simulasi_') . strtr($idAnggota, '-', '_');
+    }
+
+    public static function akun(string $idAnggota): string
+    {
+        return self::nama('besu', $idAnggota);
     }
 
     public function jalankan(string $sql, mixed ...$isi): PDOStatement
@@ -66,17 +70,21 @@ final class Penyimpanan
         return "{$this->folder}/berkas/$hash";
     }
 
+    /** Ditulis ke nama sementara dulu, supaya halaman lain tidak membaca berkas yang baru setengah jadi. */
+    private function tulisUtuh(string $tujuan, string $isi): void
+    {
+        $sementara = "$tujuan." . bin2hex(random_bytes(4));
+        if (file_put_contents($sementara, $isi) !== strlen($isi)) throw new RuntimeException('Berkas gagal disimpan');
+        if (!@rename($sementara, $tujuan)) @unlink($sementara);
+    }
+
     public function simpanBerkas(string $isi, string $nama, string $mime): string
     {
         $hash = sidikJari($isi);
         $tujuan = $this->lokasi($hash);
-        if (!is_file($tujuan)) {
-            // Ditulis ke nama sementara dulu, supaya halaman lain tidak membaca berkas yang baru setengah jadi.
-            $sementara = "$tujuan." . bin2hex(random_bytes(4));
-            if (file_put_contents($sementara, $isi) !== strlen($isi)) throw new RuntimeException('Berkas gagal disimpan');
-            if (!@rename($sementara, $tujuan)) @unlink($sementara);
-        }
-        $this->jalankan('INSERT OR IGNORE INTO berkas VALUES (?, ?, ?)', $hash, $nama, $mime);
+        if (!is_file($tujuan)) $this->tulisUtuh($tujuan, $isi);
+        // Nama berkas datang dari luar. Yang terlalu panjang dipotong, supaya tidak ditolak MySQL.
+        $this->jalankan('INSERT IGNORE INTO berkas VALUES (?, ?, ?)', $hash, mb_substr(mb_scrub($nama, 'UTF-8'), 0, 255), $mime);
         return $hash;
     }
 
@@ -99,10 +107,25 @@ final class Penyimpanan
         return $info ? $info + ['isi' => file_get_contents($this->lokasi($hash))] : null;
     }
 
-    /** Dihitung ulang dari isi file setiap kali, bukan percaya catatan lama. */
-    public function periksaBerkas(string $hash): string
+    /** Sidik jari isi berkasnya saat ini. Dihitung ulang setiap kali, bukan percaya catatan lama. Null kalau berkasnya belum ada di sini. */
+    public function sidikSekarang(string $hash): ?string
     {
-        if (!is_file($this->lokasi($hash))) return 'belum ada';
-        return '0x' . hash_file('sha256', $this->lokasi($hash)) === $hash ? 'cocok' : 'BERUBAH';
+        return is_file($this->lokasi($hash)) ? '0x' . hash_file('sha256', $this->lokasi($hash)) : null;
+    }
+
+    /**
+     * Foto kecil yang siap ditanam di halaman. Null kalau tidak bisa dikecilkan.
+     * Disimpan menurut isi fotonya sekarang, jadi kalau file aslinya diganti orang, gambar kecilnya ikut berubah.
+     */
+    public function fotoKecil(string $hash, string $sidikSekarang): ?string
+    {
+        $tujuan = "{$this->folder}/kecil/$sidikSekarang";
+        if (!is_file($tujuan)) {
+            $kecil = kecilkan($this->lokasi($hash));
+            if ($kecil === null) return null;
+            if (!is_dir(dirname($tujuan))) @mkdir(dirname($tujuan), 0700, true);
+            $this->tulisUtuh($tujuan, $kecil);
+        }
+        return 'data:image/jpeg;base64,' . base64_encode((string) file_get_contents($tujuan));
     }
 }

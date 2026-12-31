@@ -5,13 +5,12 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { ethers } from "ethers";
 import { AKAR, ANGGOTA } from "./config.js";
-
-const barisPassword = () => fs.readFileSync(path.join(AKAR, "rahasia/password.txt"), "utf8").trim().split("\n");
+import { jalankanPhp } from "./laragon.js";
 
 // PHP cuma menerima isian berulang kalau namanya diakhiri [].
 const DAFTAR = new Set(["partNama", "partNomor", "partHarga"]);
 
-/** Gambar PNG kecil dengan warna acak, pengganti foto kerusakan. */
+/** Gambar PNG kecil dengan warna acak, buat tes yang cuma perlu berkas apa saja. */
 export function gambar(warna = [...crypto.randomBytes(3)]) {
   const potong = (jenis, isi) => {
     const badan = Buffer.concat([Buffer.from(jenis), isi]);
@@ -27,12 +26,26 @@ export function gambar(warna = [...crypto.randomBytes(3)]) {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), potong("IHDR", kepala), potong("IDAT", zlib.deflateSync(Buffer.concat(Array(t).fill(baris)))), potong("IEND", Buffer.alloc(0))]);
 }
 
+/** Foto pengganti untuk klaim contoh: gambar mobil dengan bagian yang ditandai, dan tulisan "FOTO SIMULASI". */
+export function foto(daftar) {
+  const r = jalankanPhp(["skrip/foto.php"], { input: JSON.stringify(daftar), maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0 || r.stderr) throw new Error(`Foto contoh gagal digambar. ${r.stderr}`);
+  return JSON.parse(r.stdout).map((isi, i) => ({ isi: Buffer.from(isi, "base64"), nama: `${daftar[i].judul.toLowerCase().replaceAll(" ", "-")}.jpg` }));
+}
+
+/** Sesinya dibuat langsung dari kunci di folder rahasia/. Jadi password pilihan kamu tidak perlu ditulis di mana pun untuk tes. */
+export function sesi(id) {
+  const { kunciSesi } = JSON.parse(fs.readFileSync(path.join(AKAR, "rahasia/rahasia.json"), "utf8")).anggota[id];
+  const habis = String(Math.floor(Date.now() / 1000) + 8 * 3600);
+  return { nama: `sesi_${ANGGOTA[id].port}`, isi: `${habis}.${crypto.createHmac("sha256", kunciSesi).update(habis).digest("hex")}` };
+}
+
 export async function masuk(id) {
   const asal = `http://localhost:${ANGGOTA[id].port}`;
-  const password = barisPassword()[Object.keys(ANGGOTA).indexOf(id)].split("password: ")[1];
-  const j = await fetch(`${asal}/masuk`, { method: "POST", redirect: "manual", body: new URLSearchParams({ password }) });
-  const cookie = j.headers.get("set-cookie")?.split(";")[0];
-  if (!cookie) throw new Error(`Gagal masuk sebagai ${id}. Nyalakan Laragon dan blockchain-nya dulu.`);
+  const { nama, isi } = sesi(id);
+  const cookie = `${nama}=${isi}`;
+  const siap = await fetch(`${asal}/panduan`, { redirect: "manual", headers: { cookie } }).then((r) => r.status, () => 0);
+  if (siap !== 200) throw new Error(`Web ${ANGGOTA[id].nama} belum siap (${siap}). Klik dua kali "Mulai Sistem.bat" dulu.`);
 
   const minta = async (jalur, opsi = {}) => {
     const r = await fetch(asal + jalur, { redirect: "manual", ...opsi, headers: { cookie } });
@@ -45,15 +58,15 @@ export async function masuk(id) {
     kirim(jalur, isian, berkas = []) {
       const form = new FormData();
       for (const [n, v] of Object.entries(isian)) for (const satu of [v].flat()) form.append(DAFTAR.has(n) ? `${n}[]` : n, satu);
-      berkas.forEach((b, i) => form.append("berkas[]", new Blob([b]), `foto-${i + 1}.png`));
+      berkas.forEach((b, i) => form.append("berkas[]", new Blob([b.isi ?? b]), b.nama ?? `foto-${i + 1}.png`));
       return minta(jalur, { method: "POST", body: form });
     },
   };
 }
 
 /** Vendor di portal. Langkahnya sama dengan public/aset/portal.js, cuma tanpa browser. */
-export function vendor() {
-  const dompet = ethers.Wallet.createRandom();
+export function vendor(kunci = ethers.hexlify(ethers.randomBytes(32))) {
+  const dompet = new ethers.Wallet(kunci);
   const minta = async (jalur, isi = {}) => {
     const waktu = String(Date.now());
     const r = await fetch(`http://localhost:${ANGGOTA.adjuster.port}/vendor/api${jalur}`, {
@@ -64,6 +77,7 @@ export function vendor() {
   };
   return {
     alamat: dompet.address,
+    kunci,
     minta,
     /** Mengembalikan kode label, yang di dunia nyata ditempel di barangnya. */
     async kirimPart({ klaimId, baris, data }, { nomorSuratJalan, kode = crypto.randomBytes(8).toString("hex").toUpperCase() }) {

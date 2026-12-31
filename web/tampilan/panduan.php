@@ -21,7 +21,7 @@ $istilah = [
 $tanya = [
     'Salah kirim, bisa dihapus?' => 'Tidak. Yang sudah tercatat di blockchain tetap ada. Kesalahan diperbaiki lewat langkah berikutnya, misalnya asuransi menolak estimasi lalu bengkel mengajukan ulang.',
     'Kenapa foto saya ditolak?' => 'Foto yang sama sudah pernah dipakai di klaim lain. Satu foto cuma boleh jadi bukti untuk satu klaim.',
-    'Barang dari vendor tidak sampai?' => 'Bengkel membatalkan part itu di halaman klaim, lalu mengajukan penggantinya lewat estimasi tambahan.',
+    'Barang dari vendor tidak sampai, rusak, atau salah?' => 'Bengkel membatalkan part itu di halaman klaim, lalu mengajukan gantinya lewat estimasi tambahan. Harga part yang batal tidak bisa ditagih.',
     'Apakah foto dan nomor polisi masuk blockchain?' => 'Tidak. Yang masuk cuma sidik jarinya, nilai rupiah, status, dan siapa yang mencatat.',
 ];
 ?>

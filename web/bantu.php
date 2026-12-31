@@ -26,7 +26,7 @@ function jaringan(): array
 function simpan(): Penyimpanan
 {
     static $s;
-    return $s ??= new Penyimpanan(jaringan()['id'], idSaya());
+    return $s ??= new Penyimpanan(jaringan(), idSaya(), rahasiaSaya()['sandiDatabase'] ?? '');
 }
 function rantai(): Rantai
 {
@@ -75,10 +75,10 @@ function rupiah(mixed $angka): string
     $t = titik($angka);
     return $t === '' ? '-' : "Rp$t";
 }
-function waktu(int $detik): string
+function waktu(int $detik, bool $tahun = true): string
 {
     $bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-    return date('j ', $detik) . $bulan[(int) date('n', $detik) - 1] . date(' Y, H.i', $detik);
+    return date('j ', $detik) . $bulan[(int) date('n', $detik) - 1] . date($tahun ? ' Y, H.i' : ', H.i', $detik);
 }
 
 /** Tanggal dari isian form, 2026-12-20 menjadi 20 Des 2026. */
@@ -91,23 +91,28 @@ function tanggal(mixed $teks): string
 // --------------------------------------------------------------- Rupiah
 // Dihitung dengan gmp, karena nilai di blockchain boleh lebih besar dari yang muat di angka PHP.
 
-function jumlahkan(string|int ...$nilai): string
+/** Yang bukan angka dihitung nol, supaya halamannya tetap terbuka walau isi database lokal dirusak orang. */
+function bulat(mixed $angka): GMP
 {
-    return gmp_strval(array_reduce($nilai, fn($t, $n) => gmp_add($t, gmp_init((string) $n, 10)), gmp_init(0)));
+    return gmp_init(is_scalar($angka) && preg_match('/^\d+$/D', (string) $angka) ? (string) $angka : '0', 10);
+}
+function jumlahkan(mixed ...$nilai): string
+{
+    return gmp_strval(array_reduce($nilai, fn($t, $n) => gmp_add($t, bulat($n)), gmp_init(0)));
 }
 function lebihDari(string $a, string $b): bool
 {
-    return gmp_cmp(gmp_init($a, 10), gmp_init($b, 10)) > 0;
+    return gmp_cmp(bulat($a), bulat($b)) > 0;
 }
 
 // ------------------------------------------------------------- Isian form
 
-function angka(mixed $teks): string
+function angka(mixed $teks, string $label = 'Nilai rupiah'): string
 {
     $isi = preg_replace(['/^\s*Rp/i', '/\s/'], '', is_string($teks) ? $teks : '');
     // Titik cuma boleh memisahkan ribuan. Tanpa cek ini, "4.5" terbaca 45 rupiah.
     if (preg_match('/^\d{1,3}(\.\d{3})+$/D', $isi)) $isi = str_replace('.', '', $isi);
-    if (!preg_match('/^[1-9]\d{0,14}$/D', $isi)) throw new Salah('Nilai rupiah harus angka bulat, contoh 4.500.000.');
+    if (!preg_match('/^[1-9]\d{0,14}$/D', $isi)) throw new Salah("$label harus angka bulat, contoh 4.500.000.");
     return $isi;
 }
 function teks(string $kunci, bool $wajib = true): string
@@ -115,6 +120,15 @@ function teks(string $kunci, bool $wajib = true): string
     $isi = is_string($_POST[$kunci] ?? null) ? trim($_POST[$kunci]) : '';
     if (!mb_check_encoding($isi, 'UTF-8')) throw new Salah('Ada huruf yang tidak dikenali di isian.');
     if ($wajib && $isi === '') throw new Salah('Masih ada isian yang kosong.');
+    return $isi;
+}
+/** Browser sudah membatasi tanggalnya, tapi batas di browser bisa dilewati. */
+function tanggalKejadian(): string
+{
+    $isi = teks('tanggal');
+    $t = DateTimeImmutable::createFromFormat('!Y-m-d', $isi);
+    if (!$t || $t->format('Y-m-d') !== $isi) throw new Salah('Tanggal kejadian tidak ada di kalender. Pilih lagi tanggalnya.');
+    if ($isi > date('Y-m-d')) throw new Salah('Tanggal kejadian tidak boleh lewat dari hari ini.');
     return $isi;
 }
 function catatan(): string
@@ -137,9 +151,9 @@ function rincianBiaya(): array
         [$no, $h] = [strtoupper($nomor[$i] ?? ''), $harga[$i] ?? ''];
         if ("$n$no$h" === '') continue;
         if ($n === '') throw new Salah('Ada part yang belum diberi nama.');
-        $part[] = ['nama' => $n, 'nomor' => $no, 'harga' => angka($h)];
+        $part[] = ['nama' => $n, 'nomor' => $no, 'harga' => angka($h, "Harga part \"$n\"")];
     }
-    $jasa = teks('jasa', false) === '' ? '0' : angka($_POST['jasa']);
+    $jasa = teks('jasa', false) === '' ? '0' : angka($_POST['jasa'], 'Biaya jasa');
     $total = jumlahkan($jasa, ...array_column($part, 'harga'));
     if ($total === '0') throw new Salah('Isi biaya jasa atau minimal satu part.');
     return ['part' => $part, 'jasa' => $jasa, 'total' => $total];
@@ -159,6 +173,29 @@ function jenisBerkas(string $awal): ?string
         str_starts_with($awal, '%PDF-') => 'application/pdf',
         default => null,
     };
+}
+
+/** Foto dari kamera HP bisa 12 juta titik, padahal di halaman cuma jadi kotak kecil. Null kalau gambarnya tidak bisa dikecilkan. */
+function kecilkan(string $lokasi): ?string
+{
+    [$lebar, $tinggi] = @getimagesize($lokasi) ?: [0, 0];
+    // Membuka gambar perlu 4 byte memori per titik, jadi yang raksasa ditolak sebelum dibuka.
+    if (!$lebar || $lebar * $tinggi > 60_000_000) return null;
+    $asli = @imagecreatefromstring((string) file_get_contents($lokasi));
+    if (!$asli) return null;
+    $skala = min(1, 264 / min($lebar, $tinggi)); // dua kali ukuran kotaknya, supaya tetap tajam di layar HP
+    [$l, $t] = [(int) ceil($lebar * $skala), (int) ceil($tinggi * $skala)];
+    // Dikecilkan kasar dulu, baru dihaluskan. Kalau langsung dihaluskan, satu foto 12 juta titik makan setengah detik.
+    if ($lebar > $l * 4) $asli = imagescale($asli, $l * 4, $t * 4, IMG_NEAREST_NEIGHBOUR);
+    $kecil = imagecreatetruecolor($l, $t);
+    imagefill($kecil, 0, 0, 0xFFFFFF); // bagian PNG yang tembus pandang jadi putih
+    imagecopyresampled($kecil, $asli, 0, 0, 0, 0, $l, $t, imagesx($asli), imagesy($asli));
+    // Kamera HP menyimpan foto rebah, lalu mencatat arah tegaknya di EXIF.
+    $putar = [3 => 180, 6 => 270, 8 => 90][(@exif_read_data($lokasi) ?: [])['Orientation'] ?? 1] ?? 0;
+    if ($putar) $kecil = imagerotate($kecil, $putar, 0);
+    ob_start();
+    imagejpeg($kecil, null, 78);
+    return ob_get_clean();
 }
 
 /** @return array<array{nama: string, isi: string}> */
@@ -212,7 +249,17 @@ function catat(array $berkas, callable $kirim): void
         array_map(simpan()->buangBerkas(...), $baru);
         throw $galat;
     }
-    sinkron()->sinkron();
+    salinHasilnya();
+}
+
+/** Catatannya sudah aman di blockchain. Kalau node putus tepat setelah itu, jangan sampai pengguna mengira kirimannya gagal. */
+function salinHasilnya(): void
+{
+    try {
+        sinkron()->sinkron();
+    } catch (RantaiMati $galat) {
+        error_log('[' . saya()['nama'] . "] sudah tercatat, tapi belum tersalin: {$galat->getMessage()}");
+    }
 }
 
 function dataDari(string $hash): ?array
@@ -227,8 +274,13 @@ function dataDari(string $hash): ?array
 
 function klaimSaya(string $id): ?array
 {
-    $k = simpan()->satu('SELECT * FROM klaim WHERE id = ?', $id);
-    return bolehLihat(rantai()->alamat, $k) ? $k : null;
+    $k = preg_match('/^0x[0-9a-f]{64}$/D', $id) ? simpan()->satu('SELECT * FROM klaim WHERE id = ?', $id) : null;
+    return bolehLihat(rantai()->alamat, $k) ? statusWajar($k) : null;
+}
+/** Status yang tidak dikenal cuma muncul kalau database lokal diubah orang. Bedanya dengan blockchain tetap dilaporkan di halaman klaim. */
+function statusWajar(array $k): array
+{
+    return ['status' => isset(STATUS[$k['status']]) ? $k['status'] : 0] + $k;
 }
 function dokumenKlaim(string $id): array
 {
@@ -270,7 +322,7 @@ function rincianSenilai(array $k, int $jenis, string $nilai): ?array
 /** Nilai SPK dikurangi part yang dibatalkan. Kontrak menghitung batas yang sama dan menolak tagihan di atasnya. */
 function batasTagihan(array $k): string
 {
-    return gmp_strval(gmp_sub($k['nilai_disetujui'], $k['nilai_dibatalkan']));
+    return gmp_strval(gmp_sub(bulat($k['nilai_disetujui']), bulat($k['nilai_dibatalkan'])));
 }
 
 /** Peran yang ditunggu langkahnya, atau null kalau klaimnya sudah selesai. */
@@ -292,32 +344,124 @@ function tugasSekarang(array $k): string
     return $tugas ? ucfirst(implode(', ', $tugas)) : 'Lapor selesai dan kirim tagihan';
 }
 
-/** Menggabungkan status part di blockchain dengan rincian dari berkas SPK, surat jalan, dan foto pasang. */
-function jejakPart(array $k): array
+/** Nama, nomor, dan harga part menurut berkas SPK. Urutannya sama dengan nomor baris di blockchain. */
+function rincianPart(string $id): array
 {
-    $dokumen = dokumenKlaim($k['id']);
-    // Nomor baris mengikuti urutan SPK. Kalau satu berkas SPK belum diterima, baris sesudahnya belum bisa dinamai.
     $rincian = [];
-    foreach ($dokumen as $d) {
+    foreach (dokumenKlaim($id) as $d) {
         if ($d['jenis'] !== J::Spk) continue;
+        // Kalau satu berkas SPK belum diterima, baris sesudahnya belum bisa dinamai.
         if (!simpan()->infoBerkas($d['hash'])) break;
         array_push($rincian, ...partDari(dataDari($d['hash'])));
     }
-    $surat = dataJenis($k['id'], J::SuratJalan);
-    $foto = array_map(fn($d) => $d + ['data' => dataDari($d['hash'])], array_filter($dokumen, fn($d) => $d['jenis'] === J::FotoPasang));
-    return array_map(function ($p) use ($rincian, $surat, $foto) {
-        $pasang = array_find($foto, fn($d) => ($d['data']['baris'] ?? null) === $p['baris']);
-        return $p + [
-            'rincian' => $rincian[$p['baris']] ?? null,
-            'surat' => array_find($surat, fn($s) => ($s['baris'] ?? null) === $p['baris']),
-            'namaVendor' => hexdec($p['vendor']) > 0 ? namaPihak($p['vendor']) : null,
-            // Foto pasang dicatat dalam transaksi yang sama dengan datanya, jadi waktunya sama.
-            'foto' => $pasang ? array_values(array_filter($foto, fn($d) => $d['waktu'] === $pasang['waktu'] && !$d['data'])) : [],
-        ];
-    }, simpan()->semua('SELECT * FROM part WHERE klaim_id = ? ORDER BY baris', $k['id']));
+    return $rincian;
+}
+
+// ------------------------------------------------------ Perjalanan klaim
+
+/** Satu transaksi di blockchain adalah satu langkah: siapa, kapan, apa yang berubah, dan berkas buktinya. */
+function langkahKlaim(array $riwayat, array $dokumen): array
+{
+    $langkah = $punya = [];
+    foreach ($riwayat as $r) {
+        $langkah[$r['tx']] ??= ['oleh' => $r['oleh'], 'waktu' => $r['waktu'], 'status' => null, 'baris' => null, 'part' => null, 'data' => [], 'dokumen' => []];
+        if ($r['status'] === null) $punya[$r['urutan']] = $r['tx'];
+        elseif ($r['baris'] === null) $langkah[$r['tx']]['status'] = $r['status'];
+        // Pengiriman diteruskan portal, tapi yang menandatangani vendornya.
+        else $langkah[$r['tx']] = ['oleh' => $r['oleh'], 'baris' => $r['baris'], 'part' => $r['status']] + $langkah[$r['tx']];
+    }
+    foreach ($dokumen as $d) {
+        $tx = $punya[$d['urutan']] ?? null;
+        if ($tx === null) continue;
+        $langkah[$tx]['dokumen'][] = $d;
+        $langkah[$tx]['data'] += $d['data'] ?? [];
+    }
+    return array_values($langkah);
+}
+
+/** Langkah satu klaim yang lancar, dan siapa yang mengerjakannya. */
+const LANGKAH_BERIKUT = ['Kendaraan disurvei' => 'adjuster', 'SPK diterbitkan' => 'asuransi', 'Part datang dan dipasang' => 'bengkel', 'Tagihan dikirim' => 'bengkel', 'Terverifikasi' => 'asuransi'];
+
+/**
+ * Urutan seperti lacak paket: yang sudah terjadi, yang sekarang, lalu yang belum.
+ * Estimasi yang ditolak dan tagihan yang direvisi jadi langkah sendiri, karena catatan di blockchain memang tidak bisa dihapus.
+ * @return array<array{judul: string, keadaan: string, langkah: ?array, pekerjaan: ?array, peran: ?string}> `pekerjaan` cuma ada di langkah part
+ */
+function perjalanan(array $k, array $langkah): array
+{
+    $hasil = $pernah = [];
+    [$part, $lalu] = [null, 0];
+    foreach ($langkah as $l) {
+        $ke = $l['status'];
+        if ($ke === null || $ke === 5 || ($ke === 4 && $lalu === 5)) {
+            if ($part !== null) $hasil[$part]['pekerjaan'][] = $l;
+        } else {
+            $judul = [1 => 'Klaim diajukan', 2 => 'Kendaraan disurvei', 3 => 'Estimasi ditolak', 4 => 'SPK diterbitkan', 6 => 'Tagihan dikirim', 7 => 'Diminta revisi', 8 => 'Terverifikasi', 9 => 'Klaim ditolak'][$ke] ?? 'Status tidak dikenal';
+            if (isset($pernah[$ke])) $judul = [1 => 'Estimasi diajukan ulang', 6 => 'Tagihan dikirim ulang'][$ke] ?? $judul;
+            $pernah[$ke] = true;
+            $hasil[] = ['judul' => $judul, 'keadaan' => in_array($ke, [3, 7, 9], true) ? 'gagal' : 'sudah', 'langkah' => $l, 'pekerjaan' => null, 'peran' => null];
+            if ($ke === 4) {
+                $part = count($hasil);
+                $hasil[] = ['judul' => $k['jumlah_part'] ? 'Part datang dan dipasang' : 'Perbaikan', 'keadaan' => 'sudah', 'langkah' => null, 'pekerjaan' => [], 'peran' => null];
+            }
+        }
+        $lalu = $ke ?? $lalu;
+    }
+    $sisa = match ($k['status']) {
+        1 => LANGKAH_BERIKUT,
+        2 => array_slice(LANGKAH_BERIKUT, 1),
+        3 => ['Estimasi diajukan ulang' => 'bengkel'] + LANGKAH_BERIKUT,
+        4, 5 => array_slice(LANGKAH_BERIKUT, 3),
+        6 => array_slice(LANGKAH_BERIKUT, 4),
+        7 => ['Tagihan dikirim ulang' => 'bengkel', 'Terverifikasi' => 'asuransi'],
+        default => [],
+    };
+    $diPart = $part !== null && ($k['status'] === 5 || ($k['status'] === 4 && ($k['part_selesai'] < $k['jumlah_part'] || !$k['jumlah_part'])));
+    if ($diPart) $hasil[$part]['keadaan'] = 'kini';
+    foreach ($sisa as $judul => $peran) $hasil[] = ['judul' => $judul, 'keadaan' => !$diPart && $judul === array_key_first($sisa) ? 'kini' : 'nanti', 'langkah' => null, 'pekerjaan' => null, 'peran' => $peran];
+    return $hasil;
+}
+
+/** Tiap part di SPK, lengkap dengan langkah yang sudah dilewatinya: nomor status => langkah. */
+function jejakPart(array $k, array $langkah): array
+{
+    $rincian = rincianPart($k['id']);
+    return array_map(fn($p) => $p + [
+        'rincian' => $rincian[$p['baris']] ?? null,
+        'namaVendor' => hexdec($p['vendor']) > 0 ? namaPihak($p['vendor']) : null,
+        'langkah' => array_column(array_filter($langkah, fn($l) => $l['baris'] === $p['baris']), null, 'part'),
+    ], simpan()->semua('SELECT * FROM part WHERE klaim_id = ? ORDER BY baris', $k['id']));
 }
 
 // ---------------------------------------------------------------- Halaman
+
+/**
+ * Semua web di purwarupa ini, untuk menu "Pindah pihak".
+ * Dari halaman klaim, pihak yang ikut di klaim itu langsung dibukakan klaim yang sama.
+ */
+function semuaPintu(?array $k = null, bool $portal = false): array
+{
+    $giliran = $k ? giliran($k) : null;
+    $pintu = [];
+    foreach (jaringan()['alamat'] as $id => $alamat) {
+        $ikut = bolehLihat($alamat, $k);
+        $pintu[] = ['nama' => ANGGOTA[$id]['nama'], 'alamat' => 'http://localhost:' . ANGGOTA[$id]['port'] . ($ikut ? "/klaim/{$k['id']}" : '/'), 'ini' => $id === idSaya() && !$portal, 'giliran' => $ikut && ANGGOTA[$id]['peran'] === $giliran];
+    }
+    $pintu[] = ['nama' => 'Vendor part', 'alamat' => 'http://localhost:' . ANGGOTA['adjuster']['port'] . '/vendor', 'ini' => $portal, 'giliran' => $giliran === 'vendor'];
+    return $pintu;
+}
+
+/** Halaman yang dituju setelah masuk. Cuma halaman di web ini sendiri, supaya tidak bisa dipakai mengarahkan orang ke situs lain. */
+function tujuanMasuk(mixed $ke): string
+{
+    return is_string($ke) && preg_match('#^/(klaim/0x[0-9a-f]{64}|klaim/baru|daftar-vendor|cek|jaringan|panduan)$#D', $ke) ? $ke : '/';
+}
+
+/** Alamat berkas tampilan. Angka di belakangnya berubah kalau berkasnya berubah, supaya browser tidak memakai yang lama. */
+function aset(string $nama): string
+{
+    return "/aset/$nama?" . filemtime(AKAR . "/public/aset/$nama");
+}
 
 /** Menjalankan satu berkas di web/tampilan/ dan mengembalikan HTML-nya. */
 function tampilan(string $berkas, array $isi = []): string
@@ -336,11 +480,11 @@ function tampilan(string $berkas, array $isi = []): string
     }
 }
 /** `kepala: false` dipakai halaman yang membuat judulnya sendiri. `versi` membuat browser memberi tahu kalau ada perubahan. */
-function halaman(string $judul, string $isi, int $kode = 200, bool $masuk = true, bool $kepala = true, ?string $pesan = null, ?string $salah = null, ?int $versi = null, string $klaim = ''): never
+function halaman(string $judul, string $isi, int $kode = 200, bool $masuk = true, bool $kepala = true, ?string $pesan = null, ?string $salah = null, ?int $versi = null, ?array $k = null): never
 {
     http_response_code($kode);
     header('Content-Type: text/html; charset=utf-8');
-    echo tampilan('kerangka', compact('judul', 'isi', 'masuk', 'kepala', 'pesan', 'salah', 'versi', 'klaim'));
+    echo tampilan('kerangka', compact('judul', 'isi', 'masuk', 'kepala', 'pesan', 'salah', 'versi', 'k'));
     exit;
 }
 function alihkan(string $ke): never
@@ -361,6 +505,11 @@ function kosong(int $kode, string $teks = ''): never
     header('Content-Type: text/plain; charset=utf-8');
     echo $teks;
     exit;
+}
+
+function passwordCocok(string $coba, array $simpanan): bool
+{
+    return hash_equals($simpanan['pbkdf2'], hash_pbkdf2('sha256', $coba, $simpanan['garam'], $simpanan['putaran'], 64));
 }
 
 /** Kalau blockchain mati, halaman tetap terbuka dari salinan lokal, dengan peringatan. */

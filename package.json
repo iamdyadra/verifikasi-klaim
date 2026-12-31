@@ -9,8 +9,10 @@
   "scripts": {
     "test": "hardhat test",
     "laragon": "node skrip/laragon.js",
+    "password": "node skrip/password.js",
     "mulai": "node skrip/mulai.js",
     "mulai:besu": "node skrip/mulai.js besu",
+    "matikan": "node skrip/matikan.js",
     "besu:siapkan": "node skrip/siapkan-besu.js",
     "besu:nyala": "docker compose -f jaringan-besu/docker-compose.yml up -d",
     "besu:mati": "docker compose -f jaringan-besu/docker-compose.yml down",

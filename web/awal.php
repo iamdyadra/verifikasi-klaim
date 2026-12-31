@@ -38,7 +38,7 @@ function bacaJson(string $nama): array
 define('ANGGOTA', bacaJson('anggota.json'));
 
 $pustaka = AKAR . '/vendor/autoload.php';
-define('SIAP', is_file($pustaka) && extension_loaded('gmp') && is_file(AKAR . '/jaringan.json') && is_file(AKAR . '/artifacts/contracts/VerifikasiKlaim.sol/VerifikasiKlaim.json'));
+define('SIAP', is_file($pustaka) && extension_loaded('gmp') && extension_loaded('pdo_mysql') && is_file(AKAR . '/jaringan.json') && is_file(AKAR . '/artifacts/contracts/VerifikasiKlaim.sol/VerifikasiKlaim.json'));
 if (is_file($pustaka)) require $pustaka;
 require __DIR__ . '/Abi.php';
 require __DIR__ . '/Rantai.php';

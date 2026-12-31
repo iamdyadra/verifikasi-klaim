@@ -208,14 +208,13 @@ contract VerifikasiKlaim {
         _ubahPart(id, baris, p, StatusPart.Dipesan, msg.sender);
     }
 
-    /// @notice Part yang batal dipakai, atau sudah dikirim tapi tidak sampai. Harganya tidak bisa ditagih lagi.
-    ///         Label dari part yang sudah dikirim tetap tercatat di klaim ini, jadi tidak bisa dipakai lagi.
+    /// @notice Part yang batal dipakai, tidak sampai, atau diterima tapi rusak atau salah barang.
+    ///         Harganya tidak bisa ditagih lagi, dan labelnya tidak bisa dipakai lagi. Gantinya lewat estimasi tambahan.
     function batalkanPart(bytes32 id, uint32 baris, Dokumen[] calldata dokumen) external {
         Klaim storage k = _milik(id, _klaim[id].bengkel, Status.SpkTerbit);
         if (baris >= k.jumlahPart) revert BarisTidakAda();
         Part storage p = _part[id][baris];
-        if (p.status != StatusPart.Disetujui && p.status != StatusPart.Dipesan && p.status != StatusPart.Dikirim)
-            revert StatusPartTidakSesuai(p.status);
+        if (p.status == StatusPart.Terpasang || p.status == StatusPart.Dibatalkan) revert StatusPartTidakSesuai(p.status);
         k.partSelesai++;
         k.nilaiDibatalkan += p.harga;
         _catatDokumen(id, dokumen);

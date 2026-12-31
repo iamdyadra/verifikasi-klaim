@@ -19,13 +19,23 @@ export function cariLaragon() {
   return { folder: garis(folder), php: garis(php) };
 }
 
+/** Lokasi program Laragon, menurut versi yang dipilih di menunya. */
+export function programLaragon(jenis, berkas) {
+  const { folder } = cariLaragon();
+  const pengaturan = `${folder}/usr/laragon.ini`;
+  const versi = fs.existsSync(pengaturan) && fs.readFileSync(pengaturan, "utf8").match(new RegExp(`^\\[${jenis}\\][^[]*?^Version=(.+?)\\s*$`, "m"))?.[1];
+  const program = [versi, ...fs.readdirSync(`${folder}/bin/${jenis}`).reverse()].filter(Boolean).map((v) => `${folder}/bin/${jenis}/${v}/bin/${berkas}`).find((f) => fs.existsSync(f));
+  if (!program) throw new Error(`${berkas} tidak ditemukan di Laragon.`);
+  return program;
+}
+
 /** Menjalankan PHP dari terminal dengan ekstensi yang sama seperti di Apache. */
 export function jalankanPhp(argumen, opsi = {}) {
   return spawnSync(`${cariLaragon().php}/php.exe`, argumen, { cwd: AKAR, encoding: "utf8", ...opsi, env: { ...process.env, PHP_INI_SCAN_DIR: path.join(AKAR, "laragon/php") } });
 }
 
 function alamat(port, id) {
-  return `<VirtualHost 127.0.0.1:${port}>
+  return `<VirtualHost 127.0.0.1:${port} [::1]:${port}>
     ServerName localhost:${port}
     DocumentRoot "${garis(AKAR)}/public"
 ${id ? `    SetEnv PIHAK ${id}\n` : ""}    FcgidInitialEnv PHP_INI_SCAN_DIR "${garis(AKAR)}/laragon/php"
@@ -48,8 +58,7 @@ export function pasangLaragon() {
   const lama = fs.existsSync(tujuan) ? fs.readFileSync(tujuan, "utf8") : null;
   if (lama === isi) return false;
   fs.writeFileSync(tujuan, isi);
-  const apache = fs.readdirSync(`${folder}/bin/apache`).map((n) => `${folder}/bin/apache/${n}/bin/httpd.exe`).filter((f) => fs.existsSync(f)).at(-1);
-  const cek = spawnSync(apache, ["-t"], { encoding: "utf8" });
+  const cek = spawnSync(programLaragon("apache", "httpd.exe"), ["-t"], { encoding: "utf8" });
   if (cek.status !== 0) {
     // Apache dipakai semua project di Laragon, jadi pengaturan yang ditolak langsung ditarik lagi.
     if (lama === null) fs.rmSync(tujuan); else fs.writeFileSync(tujuan, lama);

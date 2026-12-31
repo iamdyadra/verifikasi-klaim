@@ -13,6 +13,9 @@ function lencana(int $status): string
 {
     return "<span class=\"lencana s$status\">" . e(STATUS[$status]) . '</span>';
 }
+
+// ---------------------------------------------------------------- Formulir
+
 function unggahan(string $label, bool $wajib): string
 {
     return '<label class="unggah">' . e($label) . ($wajib ? '' : ' <span class="boleh">(boleh kosong)</span>') . ' <span class="redup">JPG, PNG, WEBP, atau PDF. Maksimal 10 berkas, 10 MB per berkas.</span><input type="file" name="berkas[]" multiple ' . ($wajib ? 'required ' : '') . 'accept="' . TERIMA_BERKAS . '"></label>';
@@ -48,18 +51,19 @@ function isianBiaya(?array $isi = null, string $batas = ''): string
 <?php return ob_get_clean();
 }
 
-/** `isi` harus sudah berupa HTML yang aman. */
-function formAksi(string $id, string $aksi, string $isi, string $tombol, string $kelas = '', string $yakin = ''): string
+/**
+ * `isi` harus sudah berupa HTML yang aman.
+ * `yakin` memunculkan pertanyaan sebelum dikirim, dan `tentang` disebut di pertanyaan itu.
+ */
+function formAksi(string $id, string $aksi, string $isi, string $tombol, string $kelas = '', string $yakin = '', string $tentang = ''): string
 {
-    return "<form class=\"$kelas\" data-catat" . ($yakin ? ' data-yakin="' . e($yakin) . '"' : '') . ' method="post" enctype="multipart/form-data" action="/klaim/' . e($id) . "/$aksi\">$isi<button class=\"utama\">" . e($tombol) . '</button></form>';
+    $data = ($yakin ? ' data-yakin="' . e($yakin) . '"' : '') . ($tentang ? ' data-tentang="' . e($tentang) . '"' : '');
+    return "<form class=\"$kelas\" data-catat$data method=\"post\" enctype=\"multipart/form-data\" action=\"/klaim/" . e($id) . "/$aksi\">$isi<button class=\"utama\">" . e($tombol) . '</button></form>';
 }
-function kotakAksi(string $judul, string $form): string
+/** Tombol yang membuka formulirnya di tempat. Yang senama bergantian: membuka satu menutup yang lain. */
+function pembuka(string $tombol, string $isi, string $senama, string $kelas = 'polos'): string
 {
-    return '<section class="kartu aksi"><h2>' . e($judul) . "</h2>$form</section>";
-}
-function lipat(string $judul, string $isi): string
-{
-    return '<details class="kartu"><summary>' . e($judul) . "</summary>$isi</details>";
+    return '<details class="pembuka" name="' . e($senama) . "\"><summary class=\"$kelas\">" . e($tombol) . "</summary>$isi</details>";
 }
 /**
  * Pilihan yang menentukan nasib klaim sengaja tidak ada yang terpilih dari awal.
@@ -71,9 +75,46 @@ function pilihan(string $judul, array $daftar): string
     foreach ($daftar as $nilai => [$teks, $akibat, $alasan]) $isi .= '<label><input type="radio" name="keputusan" value="' . e($nilai) . '" required' . ($alasan ? ' data-alasan' : '') . '><span><strong>' . e($teks) . '</strong><span class="redup">' . e($akibat) . '</span></span></label>';
     return '<fieldset class="pilihan"><legend>' . e($judul) . "</legend>$isi</fieldset>";
 }
-/** Foto kecil yang bisa dibesarkan. Yang bukan gambar jadi tautan biasa. */
-function foto(string $hash, string $nama, bool $gambar, string $tambahan = ''): string
+/** Tombol untuk membuang salinan lokal yang sudah diubah orang. `dari` halaman yang dibuka lagi setelahnya. */
+function tombolSalinUlang(string $dari = '/'): string
 {
-    $alamat = '/berkas/' . e($hash);
-    return $gambar ? "<a href=\"$alamat\"><img src=\"$alamat\" alt=\"" . e($nama) . "\" width=\"132\" height=\"99\" loading=\"lazy\">$tambahan</a>" : "<a class=\"berkas\" href=\"$alamat\">" . e($nama) . "$tambahan</a>";
+    return '<form data-catat method="post" action="/salin-ulang"><input type="hidden" name="dari" value="' . e($dari) . '"><button class="utama">Salin ulang dari blockchain</button></form>';
+}
+
+// ------------------------------------------------------------------- Bukti
+
+/** Foto kecil yang bisa dibesarkan. Yang bukan gambar jadi tautan biasa. */
+function foto(array $d): string
+{
+    $alamat = '/berkas/' . e($d['hash']);
+    $rusak = $d['keadaan'] === 'BERUBAH' ? '<span class="berubah">Isi berubah</span>' : '';
+    if (!$d['gambar']) return "<a class=\"berkas\" href=\"$alamat\">" . e($d['nama']) . "$rusak</a>";
+    return "<a href=\"$alamat\"><img src=\"" . ($d['kecil'] ?? $alamat) . '" alt="' . e(JENIS[$d['jenis']] . ': ' . $d['nama']) . "\" width=\"132\" height=\"99\">$rusak</a>";
+}
+/** Data teks tidak ditampilkan sebagai berkas, karena isinya sudah ditulis di halaman. */
+function fotoBukti(array $dokumen): string
+{
+    $isi = implode('', array_map(foto(...), array_filter($dokumen, fn($d) => !$d['data'] && $d['nama'])));
+    return $isi === '' ? '' : "<div class=\"foto\">$isi</div>";
+}
+/** Sidik jari tiap berkas dihitung ulang waktu halaman dibuka, lalu dibandingkan dengan catatan blockchain. */
+function keadaanBukti(array $dokumen): string
+{
+    $keadaan = array_column($dokumen, 'keadaan');
+    return match (true) {
+        !$keadaan => '',
+        in_array('BERUBAH', $keadaan, true) => '<span class="berubah">Isi berubah</span>',
+        in_array('belum ada', $keadaan, true) => '<span class="redup">Berkas belum diterima</span>',
+        default => '<span class="cocok">Bukti asli</span>',
+    };
+}
+/** Total, dan rinciannya kalau dibuka. Kosong kalau datanya tidak berisi biaya. */
+function rincianNilai(array $data): string
+{
+    $part = partDari($data);
+    $jasa = titik($data['jasa'] ?? '') === '' ? null : $data['jasa'];
+    if (!$part && $jasa === null) return '';
+    $baris = array_map(fn($p) => '<tr><td>' . e($p['nama']) . (e($p['nomor'] ?? '') === '' ? '' : ' <span class="redup">' . e($p['nomor']) . '</span>') . '</td><td>' . rupiah($p['harga']) . '</td></tr>', $part);
+    if ($jasa !== null) $baris[] = '<tr><td>Biaya jasa</td><td>' . rupiah($jasa) . '</td></tr>';
+    return rupiah(jumlahkan($jasa, ...array_column($part, 'harga'))) . '<details class="rincian"><summary>Lihat rincian</summary><table>' . implode('', $baris) . '</table></details>';
 }

@@ -7,6 +7,8 @@ import { AKAR, ANGGOTA } from "./config.js";
 import { siapkanRahasia } from "./rahasia.js";
 
 const VERSI_BESU = "26.12.0";
+// Empat node di satu laptop berebut prosesor waktu dinyalakan. Setelan Java ini membuat nyalanya sekitar dua kali lebih cepat dan RAM-nya lebih hemat.
+const SETELAN_JAVA = "-Xmx512m -XX:TieredStopAtLevel=1 -XX:+UseSerialGC";
 const folder = path.join(AKAR, "jaringan-besu");
 if (fs.existsSync(folder)) {
   console.log("Folder jaringan-besu sudah ada, tidak ditimpa. Kalau mau mulai dari nol, matikan jaringan lalu hapus folder itu dan jaringan.json.");
@@ -55,7 +57,7 @@ ${node.map((n) => `  ${n.id}:
     image: hyperledger/besu:${VERSI_BESU}
     user: root
     restart: unless-stopped
-    environment: { BESU_OPTS: "-Xmx512m" }
+    environment: { BESU_OPTS: "${SETELAN_JAVA}" }
     command:
       - --data-path=/opt/besu/data
       - --genesis-file=/config/genesis.json

@@ -1,6 +1,7 @@
 <form class="kartu sempit" method="post" action="/masuk">
+  <h1>Masuk sebagai <?= e(saya()['nama']) ?></h1>
+  <?php if ($ke !== '/'): ?><input type="hidden" name="ke" value="<?= e($ke) ?>"><?php endif ?>
   <label>Password<input type="password" name="password" autocomplete="current-password" required autofocus></label>
   <button class="utama">Masuk</button>
-  <p class="redup">Password tiap pihak ada di berkas rahasia/password.txt.</p>
+  <details><summary>Lupa password?</summary><p>Klik dua kali "Mulai Sistem.bat" di folder project, lalu pilih "Ganti password". Password yang lama tidak bisa dilihat, karena yang disimpan cuma sidik jarinya.</p></details>
 </form>
-<p><a href="http://localhost:3000/">Bukan <?= e(saya()['nama']) ?>? Pilih pihak lain</a></p>

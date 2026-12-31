@@ -1,9 +1,11 @@
-// Menyiapkan blockchain dan kontraknya. Webnya dijalankan Apache Laragon, bukan dari sini.
+// Menyalakan semuanya: database, web, blockchain, dan kontraknya. Setelah pemasangan pertama, tidak perlu internet.
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { AKAR, ANGGOTA, PORT_DEPAN } from "./config.js";
+import { AKAR, PORT_DEPAN } from "./config.js";
+import { siapkanDatabase } from "./database.js";
 import { pasangLaragon } from "./laragon.js";
+import { cekRam, matikanBesu, nyalakanApache, nyalakanBesu, nyalakanDocker, nyalakanMysql, terbuka, tungguBlokBaru } from "./layanan.js";
 import { kembaliKeBesu, pasang } from "./pasang.js";
 
 const mode = process.argv[2] === "besu" ? "besu" : "belajar";
@@ -17,32 +19,57 @@ function berhenti(kode = 0) {
   if (selesai) return;
   selesai = true;
   rantai?.kill();
-  if (mode === "belajar" && kembaliKeBesu()) console.log("Web dikembalikan ke data Besu. Nyalakan Docker Desktop kalau mau membukanya.");
+  if (rantai && kembaliKeBesu()) console.log("Web dikembalikan ke data Besu.");
   process.exit(kode);
 }
 for (const tanda of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"]) process.on(tanda, () => berhenti());
 
-console.log("Menyusun smart contract...");
-if (spawnSync(process.execPath, [TANPA_PERINGATAN, hardhat, "build"], { cwd: AKAR, stdio: ["ignore", "ignore", "inherit"] }).status !== 0) process.exit(1);
+let nomor = 0;
+/** Menulis nama langkahnya dulu, lalu hasilnya, supaya kelihatan sedang menunggu apa. */
+async function langkah(nama, kerja) {
+  process.stdout.write(`${++nomor}. ${nama}... `);
+  console.log((await kerja()) ?? "siap");
+}
 
+/** Menyusun kontrak cuma perlu kalau aturannya berubah sejak terakhir disusun. */
+function susunKontrak() {
+  const umur = (berkas) => (fs.existsSync(path.join(AKAR, berkas)) ? fs.statSync(path.join(AKAR, berkas)).mtimeMs : 0);
+  if (umur("artifacts/contracts/VerifikasiKlaim.sol/VerifikasiKlaim.json") > Math.max(umur("contracts/VerifikasiKlaim.sol"), umur("hardhat.config.js"))) return;
+  if (spawnSync(process.execPath, [TANPA_PERINGATAN, hardhat, "build"], { cwd: AKAR, stdio: ["ignore", "ignore", "inherit"] }).status !== 0) throw new Error("Smart contract tidak bisa disusun.");
+}
+
+async function jalankanBesu() {
+  if (!fs.existsSync(path.join(AKAR, "jaringan-besu"))) spawnSync(process.execPath, ["skrip/siapkan-besu.js"], { cwd: AKAR, stdio: "ignore" });
+  await langkah("Docker Desktop", nyalakanDocker);
+  await langkah("Empat node blockchain", async () => { await nyalakanBesu(); await tungguBlokBaru(); });
+}
+async function jalankanSimulasi() {
+  if (matikanBesu()) console.log("Node Besu dimatikan dulu. Klaimnya tetap tersimpan.");
+  if (await terbuka(8545)) throw new Error("Port 8545 sedang dipakai. Mungkin mode cadangan sudah jalan di jendela lain.");
+  rantai = spawn(process.execPath, [TANPA_PERINGATAN, hardhat, "node"], { cwd: AKAR, stdio: ["ignore", "ignore", "inherit"] });
+  rantai.on("exit", () => { if (!selesai) console.error("Blockchain simulasi berhenti."); berhenti(1); });
+}
+
+const mulai = Date.now();
+console.log(mode === "besu" ? "\nMenyalakan sistem dengan blockchain Besu, 4 node. Biasanya 1 sampai 2 menit.\n" : "\nMenyalakan mode cadangan: blockchain simulasi, 1 node.\n");
+cekRam();
 try {
-  const baru = pasangLaragon();
-  if (mode === "belajar") {
-    rantai = spawn(process.execPath, [TANPA_PERINGATAN, hardhat, "node"], { cwd: AKAR, stdio: ["ignore", "ignore", "inherit"] });
-    rantai.on("exit", () => { if (!selesai) console.error("Blockchain simulasi berhenti. Mungkin port 8545 sedang dipakai program lain, misalnya Besu."); berhenti(1); });
-  }
-  const jaringan = await pasang(mode);
-  console.log(`Kontrak ada di ${jaringan.kontrak}`);
-  if (baru) console.log("Web baru didaftarkan ke Laragon. Kalau Laragon sudah menyala, klik Stop lalu Start All.");
+  await langkah("Database MySQL", nyalakanMysql);
+  await langkah("Web Apache", () => nyalakanApache(pasangLaragon()));
+  await (mode === "besu" ? jalankanBesu() : jalankanSimulasi());
+  await langkah("Smart contract dan data tiap pihak", async () => {
+    susunKontrak();
+    await pasang(mode);
+    siapkanDatabase();
+  });
 } catch (galat) {
-  console.error(galat.shortMessage ?? galat.message);
-  if (mode === "besu") console.error("Sudah menjalankan npm run besu:siapkan dan npm run besu:nyala?");
+  console.error(`\n\n${galat.shortMessage ?? galat.message}`);
   berhenti(1);
 }
 
 const alamat = `http://localhost:${PORT_DEPAN}`;
-const menyala = await fetch(alamat).then((r) => r.ok, () => false);
-console.log(menyala ? `\nBuka ${alamat} di browser` : `\nBlockchain siap, tapi webnya belum menyala. Buka Laragon, klik Start All, lalu buka ${alamat}`);
-console.log(`Password ${Object.keys(ANGGOTA).length} web ada di rahasia/password.txt\n`);
-if (menyala && process.env.BUKA_BROWSER && process.platform === "win32") spawn("cmd", ["/c", "start", "", alamat], { stdio: "ignore" });
-if (mode === "belajar") console.log("Mode simulasi: jangan tutup jendela ini selama dipakai. Data hilang kalau dimatikan. Tekan Ctrl+C untuk berhenti.\n");
+console.log(`\nSiap dalam ${Math.round((Date.now() - mulai) / 1000)} detik. Buka ${alamat} di browser.`);
+console.log("Password awalnya ada di rahasia/password.txt. Mau pilih sendiri? Pilih Ganti password di menu.");
+if (process.env.BUKA_BROWSER && process.platform === "win32") spawn("cmd", ["/c", "start", "", alamat], { stdio: "ignore" });
+console.log(mode === "besu" ? "Jendela ini boleh ditutup. Sistemnya tetap menyala sampai kamu pilih Matikan semuanya."
+  : "Jangan tutup jendela ini selama dipakai. Data simulasi hilang kalau dimatikan. Tekan Ctrl+C untuk berhenti.");

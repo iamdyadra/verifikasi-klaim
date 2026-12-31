@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Portal vendor part</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/aset/web.css">
-<link rel="stylesheet" href="/aset/portal.css">
+<link rel="stylesheet" href="<?= aset('web.css') ?>">
+<link rel="stylesheet" href="<?= aset('portal.css') ?>">
 </head>
-<body data-peran="vendor">
-<header class="atas"><div><strong class="pihak">Portal vendor part</strong><span id="siapa"></span></div></header>
+<body data-pihak="vendor">
+<header class="atas"><div><strong class="pihak">Portal vendor part</strong><span id="siapa"></span><?= tampilan('pindah', ['pintu' => semuaPintu(portal: true)]) ?></div></header>
 <main>
   <p id="pesan" class="pesan" role="status" hidden></p>
 
@@ -48,8 +48,9 @@
     <button type="button" id="tutup" class="polos">Tutup</button>
   </dialog>
 </main>
+<script src="<?= aset('menu.js') ?>"></script>
 <script src="/vendor/ethers.js"></script>
 <script src="/vendor/qrcode.js"></script>
-<script src="/aset/portal.js"></script>
+<script src="<?= aset('portal.js') ?>"></script>
 </body>
 </html>
