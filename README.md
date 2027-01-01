@@ -19,6 +19,19 @@ Laragon tidak perlu dibuka. Skrip ini langsung menjalankan Apache dan MySQL yang
 
 Di pojok kanan atas tiap web ada tombol **Pindah pihak**, jadi tidak perlu mengetik alamat lain. Urutan satu klaim dan arti istilahnya ada di menu **Panduan**.
 
+## Akun demo
+
+Tidak ada password bawaan. Saat pertama dinyalakan, sistem membuat password acak untuk tiap pihak di `rahasia/password.txt`. Berkas itu tidak ikut ke GitHub.
+
+| Pihak | Alamat |
+|---|---|
+| Bengkel | http://localhost:3001 |
+| Asuransi A | http://localhost:3002 |
+| Asuransi B | http://localhost:3003 |
+| Adjuster | http://localhost:3004 |
+
+Supaya gampang diingat waktu mencoba, pilih **3. Ganti password** di `Mulai Sistem.bat`. Portal vendor di http://localhost:3004/vendor memakai kunci vendor, bukan password. Setelah `npm run contoh`, kunci contohnya ada di `rahasia/kunci-vendor-contoh.txt`.
+
 ## Dipakai tanpa internet
 
 Setelah pemasangan pertama selesai, sistem ini tidak memakai internet. Smart contract, web, kode QR, database, dan program Besu semuanya sudah ada di laptop.

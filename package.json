@@ -31,5 +31,8 @@
   "dependencies": {
     "ethers": "^6.18.0",
     "qrcode-generator": "^2.0.4"
+  },
+  "overrides": {
+    "ws": "^8.23.4"
   }
 }
