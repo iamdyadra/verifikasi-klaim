@@ -15,7 +15,7 @@ function pesanAkses(string $hash, string $waktu): string
 
 final class Sinkron
 {
-    public function __construct(private readonly Rantai $rantai, private readonly Penyimpanan $simpan) {}
+    public function __construct(private readonly Blockchain $rantai, private readonly Database $simpan) {}
 
     /** Halaman yang dibuka bersamaan bergantian menyalin, supaya tidak ada yang menulis dobel. */
     private function bergantian(string $nama, callable $kerja): mixed
@@ -188,7 +188,7 @@ final class Sinkron
         return $beda;
     }
 
-    /** Beda bisa muncul cuma karena ada catatan yang baru masuk. Jadi disinkronkan dan dicek sekali lagi sebelum dilaporkan. */
+    /** Beda bisa muncul hanya karena ada catatan yang baru masuk. Jadi disinkronkan dan dicek sekali lagi sebelum dilaporkan. */
     private function pastikan(callable $periksa): array
     {
         if (!$periksa()) return [];

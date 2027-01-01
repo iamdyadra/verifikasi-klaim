@@ -4,8 +4,8 @@ import { once } from "node:events";
 import net from "node:net";
 import path from "node:path";
 import { ethers } from "ethers";
-import { AKAR, sambung } from "./config.js";
-import { nyalakanBesu, tungguBlokBaru } from "./layanan.js";
+import { AKAR, sambung } from "../skrip/config.js";
+import { nyalakanBesu, tungguBlokBaru } from "../skrip/layanan.js";
 
 const { jaringan, provider, kontrak } = sambung("bengkel");
 if (jaringan.mode !== "besu") throw new Error("Jalankan dulu npm run mulai:besu.");

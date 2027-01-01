@@ -7,7 +7,7 @@ $surat = $l[2]['data'] ?? [];
 $keterangan = array_filter([e($p['rincian']['nomor'] ?? ''), e($p['namaVendor'] ?? '')
     , ...array_map(fn($label, $isi) => e($isi) === '' ? '' : "$label " . e($isi), ['pesanan', 'surat jalan', 'seri'], [$l[1]['data']['nomorPo'] ?? '', $surat['nomorSuratJalan'] ?? '', $surat['nomorSeri'] ?? ''])]);
 $tahap = [['Disetujui', 'di SPK'], ['Dipesan', 'bengkel'], ['Dikirim', 'tanda tangan vendor'], ['Diterima', 'kode label cocok'], ['Terpasang', 'ada foto']];
-// Part yang batal cuma menampilkan langkah yang sempat dilewatinya.
+// Part yang batal hanya menampilkan langkah yang sempat dilewatinya.
 if ($batal) $tahap = array_filter($tahap, fn($i) => $i === 0 || isset($l[$i]), ARRAY_FILTER_USE_KEY);
 $bukti = array_merge(...array_column($l, 'dokumen'));
 ?>

@@ -12,7 +12,7 @@ header('Referrer-Policy: same-origin');
 header('Cache-Control: no-store');
 header_remove('X-Powered-By');
 
-if (!SIAP) kosong(503, 'Sistem belum disiapkan. Klik dua kali "Mulai Sistem.bat" dulu.');
+if (!SIAP) kosong(503, 'Sistem belum disiapkan. Klik dua kali "Mulai Sistem.bat".');
 // Tolak kiriman form yang berasal dari situs lain (CSRF).
 if ($metode === 'POST' && isset($_SERVER['HTTP_ORIGIN']) && $_SERVER['HTTP_ORIGIN'] !== "http://{$_SERVER['HTTP_HOST']}") kosong(403, 'Ditolak');
 
@@ -29,7 +29,7 @@ try {
 
 if (preg_match('#^/antar-pihak/berkas/(0x[0-9a-f]{64})$#D', $jalur, $cocok)) {
     $waktu = $_SERVER['HTTP_X_WAKTU'] ?? '';
-    $peminta = Rantai::pemilikTandaTangan(pesanAkses($cocok[1], $waktu), $waktu, $_SERVER['HTTP_X_TANDA_TANGAN'] ?? '');
+    $peminta = Blockchain::pemilikTandaTangan(pesanAkses($cocok[1], $waktu), $waktu, $_SERVER['HTTP_X_TANDA_TANGAN'] ?? '');
     $klaim = simpan()->satu('SELECT k.* FROM klaim k JOIN dokumen d ON d.klaim_id = k.id WHERE d.hash = ?', $cocok[1]);
     if (!$peminta || !bolehLihat($peminta, $klaim)) kosong(403);
     $info = simpan()->infoBerkas($cocok[1]);
@@ -201,7 +201,7 @@ function simpanVendor(): never
 
 function cekBerkas(): never
 {
-    $berkas = berkasKiriman()[0] ?? throw new Salah('Pilih berkasnya dulu.');
+    $berkas = berkasKiriman()[0] ?? throw new Salah('Pilih berkasnya terlebih dahulu.');
     $hash = sidikJari($berkas['isi']);
     $pemilik = rantai()->panggil('pemilikDokumen', $hash);
     $tercatat = trim($pemilik, '0x') !== '';
@@ -215,7 +215,7 @@ function kabarGiliran(array $k): string
 {
     $giliran = giliran($k);
     if (!$giliran) return ' Klaim ini sudah selesai.';
-    return $giliran === saya()['peran'] ? ' Berikutnya masih giliran kamu.' : ' Berikutnya giliran ' . (isset($k[$giliran]) ? namaPihak($k[$giliran]) : $giliran) . '.';
+    return $giliran === saya()['peran'] ? ' Berikutnya masih giliran Anda.' : ' Berikutnya giliran ' . (isset($k[$giliran]) ? namaPihak($k[$giliran]) : $giliran) . '.';
 }
 
 $kabar = match ($_GET['ok'] ?? null) {

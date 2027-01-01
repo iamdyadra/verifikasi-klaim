@@ -1,13 +1,13 @@
 <?php
 // Menyiapkan database MySQL tiap pihak, dan menjalankan SQL untuk skrip tes. Dipanggil dari skrip/database.js.
 declare(strict_types=1);
-require __DIR__ . '/../web/awal.php';
-require __DIR__ . '/../web/bantu.php';
+require __DIR__ . '/../web/inti/awal.php';
+require __DIR__ . '/../web/inti/fungsi.php';
 
 function sebagaiRoot(): PDO
 {
     try {
-        return new PDO('mysql:host=127.0.0.1;charset=utf8mb4', 'root', getenv('MYSQL_ROOT_PASSWORD') ?: '', Penyimpanan::OPSI);
+        return new PDO('mysql:host=127.0.0.1;charset=utf8mb4', 'root', getenv('MYSQL_ROOT_PASSWORD') ?: '', Database::OPSI);
     } catch (PDOException $galat) {
         throw new Salah($galat->getCode() === 1045
             ? 'Akun root MySQL di Laragon memakai password. Isi dulu MYSQL_ROOT_PASSWORD di terminal, lalu coba lagi.'
@@ -22,8 +22,8 @@ function siapkan(): array
     $mysql = sebagaiRoot();
     $dibuat = [];
     foreach (bacaJson('rahasia/rahasia.json')['anggota'] as $id => $rahasia) {
-        $nama = Penyimpanan::nama($mode, $id);
-        $akun = $mysql->quote(Penyimpanan::akun($id)) . "@'localhost'";
+        $nama = Database::nama($mode, $id);
+        $akun = $mysql->quote(Database::akun($id)) . "@'localhost'";
         $sandi = $mysql->quote($rahasia['sandiDatabase']);
         $mysql->exec("CREATE DATABASE IF NOT EXISTS $nama CHARACTER SET utf8mb4");
         $mysql->exec("CREATE USER IF NOT EXISTS $akun IDENTIFIED BY $sandi");
@@ -37,7 +37,7 @@ function siapkan(): array
         if ($lama === $jaringan) continue;
         if ($tabel) kosongkan($mysql, $nama, $tabel, $lama ?: null, $mode === 'besu');
         $mysql->exec("USE $nama");
-        foreach (preg_split('/;\s*$/m', file_get_contents(AKAR . '/web/skema.sql')) as $perintah) if (trim($perintah) !== '') $mysql->exec($perintah);
+        foreach (preg_split('/;\s*$/m', file_get_contents(AKAR . '/web/inti/skema.sql')) as $perintah) if (trim($perintah) !== '') $mysql->exec($perintah);
         $mysql->prepare("INSERT INTO penanda VALUES ('jaringan', ?)")->execute([$jaringan]);
         $dibuat[] = $nama;
     }
@@ -62,7 +62,7 @@ function kosongkan(PDO $mysql, string $nama, array $tabel, ?string $jaringanLama
 function kueri(string $id, string $sql, array $isi): array
 {
     $anggota = bacaJson('rahasia/rahasia.json')['anggota'][$id];
-    return (new Penyimpanan(jaringan(), $id, $anggota['sandiDatabase']))->semua($sql, ...$isi);
+    return (new Database(jaringan(), $id, $anggota['sandiDatabase']))->semua($sql, ...$isi);
 }
 
 /** Waktu simpan satu baris, dalam milidetik. Tabelnya di database sendiri, dan dihapus lagi setelah selesai. */

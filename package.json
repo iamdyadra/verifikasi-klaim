@@ -16,12 +16,12 @@
     "besu:siapkan": "node skrip/siapkan-besu.js",
     "besu:nyala": "docker compose -f jaringan-besu/docker-compose.yml up -d",
     "besu:mati": "docker compose -f jaringan-besu/docker-compose.yml down",
-    "contoh": "node skrip/contoh.js",
-    "bandingkan": "node skrip/bandingkan.js",
-    "ukur": "node skrip/ukur.js",
-    "uji-web": "node skrip/uji-web.js",
-    "uji-php": "node skrip/uji-php.js",
-    "uji-jaringan": "node skrip/uji-jaringan.js"
+    "contoh": "node uji/contoh.js",
+    "bandingkan": "node uji/bandingkan.js",
+    "ukur": "node uji/ukur.js",
+    "uji-web": "node uji/web.js",
+    "uji-php": "node uji/php.js",
+    "uji-jaringan": "node uji/jaringan.js"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox-mocha-ethers": "^4.0.0",

@@ -2,8 +2,8 @@
 import crypto from "node:crypto";
 import os from "node:os";
 import { ethers } from "ethers";
-import { bacaKontrak, sambung } from "./config.js";
-import { ukurDatabase } from "./database.js";
+import { bacaKontrak, sambung } from "../skrip/config.js";
+import { ukurDatabase } from "../skrip/database.js";
 
 const acak = () => `0x${crypto.randomBytes(32).toString("hex")}`;
 const ringkas = (nama, ms) => {

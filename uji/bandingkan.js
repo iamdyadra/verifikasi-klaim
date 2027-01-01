@@ -5,8 +5,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { ethers } from "ethers";
-import { AKAR, sambung } from "./config.js";
-import { kueri } from "./database.js";
+import { AKAR, sambung } from "../skrip/config.js";
+import { kueri } from "../skrip/database.js";
 import { KIRIM_PART, masuk } from "./klien.js";
 
 const sha = (t) => crypto.createHash("sha256").update(t).digest("hex");
@@ -43,7 +43,7 @@ const SERANGAN = {
   "Isi foto diganti": (baris) => { baris[0].foto = "foto lain"; },
   "Nilai diubah lalu hash dihitung ulang": (baris, r) => { baris[1].nilai = 9_000_000; r.rapikan(baris); },
   "Catatan terakhir dihapus": (baris) => { baris.pop(); },
-  // Bengkel mencatat "part sudah dikirim" atas nama vendor, padahal kunci yang dia punya cuma kuncinya sendiri.
+  // Bengkel mencatat "part sudah dikirim" atas nama vendor, padahal kunci yang dia punya hanya kuncinya sendiri.
   "Bengkel memalsukan konfirmasi vendor": (baris, r) => {
     const palsu = { langkah: "part dikirim", oleh: "vendor", nilai: 0, foto: "surat jalan palsu" };
     palsu.hashFoto = sha(palsu.foto);

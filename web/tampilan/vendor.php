@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="<?= aset('portal.css') ?>">
 </head>
 <body data-pihak="vendor">
-<header class="atas"><div><strong class="pihak">Portal vendor part</strong><span id="siapa"></span><?= tampilan('pindah', ['pintu' => semuaPintu(portal: true)]) ?></div></header>
+<header class="atas"><div><strong class="merek">Verifikasi Klaim</strong><strong class="pihak">Vendor part</strong><span id="siapa"></span><?= tampilan('pindah', ['pintu' => semuaPintu(portal: true)]) ?></div></header>
 <main>
   <p id="pesan" class="pesan" role="status" hidden></p>
 
@@ -18,7 +18,7 @@
     <p>Cukup isi nama usaha. Tidak perlu password, karena kunci tanda tangan dibuat dan disimpan di browser ini saja.</p>
     <label>Nama usaha <span class="redup">Contoh: Sumber Part Jaya</span><input name="nama" required maxlength="60"></label>
     <button class="utama">Daftar</button>
-    <p class="redup">Setelah mendaftar: adjuster mencocokkan kode usahamu, asuransi mengaktifkan, lalu pesanan part mulai masuk.</p>
+    <p class="redup">Setelah mendaftar: adjuster mencocokkan kode usaha Anda, asuransi mengaktifkan, lalu pesanan part mulai masuk.</p>
     <details><summary>Sudah pernah daftar di perangkat lain?</summary>
       <label>Kunci cadangan<input name="kunci" autocomplete="off"></label>
       <button type="button" id="pulihkan" class="polos">Pakai kunci ini</button>
@@ -34,7 +34,7 @@
       <p id="alamat" class="kode"></p>
       <button type="button" id="salin" class="polos">Salin kode</button>
       <button type="button" id="cadangkan" class="polos">Unduh kunci cadangan</button>
-      <p class="redup">Unduh cadangannya. Kalau riwayat browser dihapus, kunci ini hilang dan kamu harus mendaftar lagi.</p>
+      <p class="redup">Unduh cadangannya. Kalau riwayat browser dihapus, kunci ini hilang dan Anda harus mendaftar lagi.</p>
     </details>
   </section>
 

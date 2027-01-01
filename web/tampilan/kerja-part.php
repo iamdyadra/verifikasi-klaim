@@ -24,7 +24,7 @@ $terbuka = false;
 <?php [$tanya, $saran] = [
     ['Batalkan part ini', ''], ['Batalkan pesanan ini', ''],
     ['Barang tidak sampai atau labelnya hilang?', 'Batalkan part ini supaya klaimnya bisa lanjut. Gantinya diajukan lewat estimasi tambahan.'],
-    ['Barangnya rusak atau salah?', 'Foto dulu barangnya, lalu batalkan. Gantinya diajukan lewat estimasi tambahan.'],
+    ['Barangnya rusak atau salah?', 'Foto barangnya, lalu batalkan. Penggantinya diajukan lewat estimasi tambahan.'],
 ][$p['status']]; ?>
 <details class="batal"><summary><?= $tanya ?></summary>
 <?= formAksi($k['id'], 'batal', $baris . ($saran ? "<p>$saran</p>" : '') . kolomCatatan('Alasan', true) . ($p['status'] === 3 ? unggahan('Foto barangnya', true) : ''), 'Batalkan part', 'bahaya', yakin: 'Part yang dibatalkan tidak bisa dipesan lagi, dan harganya tidak bisa ditagih.', tentang: $nama) ?></details>

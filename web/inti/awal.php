@@ -2,7 +2,7 @@
 // Dimuat paling dulu oleh semua halaman: daftar anggota, nama status, dan lokasi berkas.
 declare(strict_types=1);
 
-const AKAR = __DIR__ . '/..';
+const AKAR = __DIR__ . '/../..';
 
 // Library tanda tangan belum disesuaikan dengan PHP 8.4, jadi peringatan "deprecated" darinya tidak dicatat.
 error_reporting(E_ALL & ~E_DEPRECATED);
@@ -41,6 +41,6 @@ $pustaka = AKAR . '/vendor/autoload.php';
 define('SIAP', is_file($pustaka) && extension_loaded('gmp') && extension_loaded('pdo_mysql') && is_file(AKAR . '/jaringan.json') && is_file(AKAR . '/artifacts/contracts/VerifikasiKlaim.sol/VerifikasiKlaim.json'));
 if (is_file($pustaka)) require $pustaka;
 require __DIR__ . '/Abi.php';
-require __DIR__ . '/Rantai.php';
-require __DIR__ . '/Penyimpanan.php';
+require __DIR__ . '/Blockchain.php';
+require __DIR__ . '/Database.php';
 require __DIR__ . '/Sinkron.php';

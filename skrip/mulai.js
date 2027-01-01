@@ -6,7 +6,7 @@ import { AKAR, PORT_DEPAN } from "./config.js";
 import { siapkanDatabase } from "./database.js";
 import { pasangLaragon } from "./laragon.js";
 import { cekRam, matikanBesu, nyalakanApache, nyalakanBesu, nyalakanDocker, nyalakanMysql, terbuka, tungguBlokBaru } from "./layanan.js";
-import { kembaliKeBesu, pasang } from "./pasang.js";
+import { kembaliKeBesu, pasang } from "./kontrak.js";
 
 const mode = process.argv[2] === "besu" ? "besu" : "belajar";
 const paket = JSON.parse(fs.readFileSync(path.join(AKAR, "node_modules/hardhat/package.json"), "utf8"));
@@ -31,7 +31,7 @@ async function langkah(nama, kerja) {
   console.log((await kerja()) ?? "siap");
 }
 
-/** Menyusun kontrak cuma perlu kalau aturannya berubah sejak terakhir disusun. */
+/** Menyusun kontrak hanya perlu kalau aturannya berubah sejak terakhir disusun. */
 function susunKontrak() {
   const umur = (berkas) => (fs.existsSync(path.join(AKAR, berkas)) ? fs.statSync(path.join(AKAR, berkas)).mtimeMs : 0);
   if (umur("artifacts/contracts/VerifikasiKlaim.sol/VerifikasiKlaim.json") > Math.max(umur("contracts/VerifikasiKlaim.sol"), umur("hardhat.config.js"))) return;
@@ -71,5 +71,5 @@ const alamat = `http://localhost:${PORT_DEPAN}`;
 console.log(`\nSiap dalam ${Math.round((Date.now() - mulai) / 1000)} detik. Buka ${alamat} di browser.`);
 console.log("Password awalnya ada di rahasia/password.txt. Mau pilih sendiri? Pilih Ganti password di menu.");
 if (process.env.BUKA_BROWSER && process.platform === "win32") spawn("cmd", ["/c", "start", "", alamat], { stdio: "ignore" });
-console.log(mode === "besu" ? "Jendela ini boleh ditutup. Sistemnya tetap menyala sampai kamu pilih Matikan semuanya."
+console.log(mode === "besu" ? "Jendela ini boleh ditutup. Sistemnya tetap menyala sampai Anda pilih Matikan semuanya."
   : "Jangan tutup jendela ini selama dipakai. Data simulasi hilang kalau dimatikan. Tekan Ctrl+C untuk berhenti.");

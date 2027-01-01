@@ -3,7 +3,7 @@
 require_once __DIR__ . '/bagian.php';
 $peran = saya()['peran'];
 $kelompok = [
-    ['Giliran kamu', array_filter($daftar, fn($k) => $k['giliran'] === $peran), 'Tidak ada yang perlu kamu kerjakan sekarang.'],
+    ['Giliran Anda', array_filter($daftar, fn($k) => $k['giliran'] === $peran), 'Tidak ada yang perlu Anda kerjakan sekarang.'],
     ['Menunggu pihak lain', array_filter($daftar, fn($k) => $k['giliran'] && $k['giliran'] !== $peran), ''],
     ['Selesai', array_filter($daftar, fn($k) => !$k['giliran']), ''],
 ];
@@ -41,9 +41,10 @@ const TAMPIL_AWAL = 8;
 </form>
 <?php if ($cari !== '' && !$daftar): ?><p>Tidak ada klaim yang cocok dengan "<?= e($cari) ?>". Coba sebagian nomornya saja, misalnya 1234.</p><?php return; endif ?>
 
-<?php foreach ($kelompok as [$judul, $isi, $kosong]): if (!$isi && ($kosong === '' || $cari !== '')) continue; $sisa = array_slice($isi, TAMPIL_AWAL); ?>
-<section class="kelompok<?= $judul === 'Giliran kamu' && $isi ? ' giliranku' : '' ?>"><h2><?= $judul ?> <span class="hitung"><?= count($isi) ?></span></h2>
+<?php $sudahBerjudul = false; foreach ($kelompok as [$judul, $isi, $kosong]): if (!$isi && ($kosong === '' || $cari !== '')) continue; $sisa = array_slice($isi, TAMPIL_AWAL); ?>
+<section class="kelompok<?= $judul === 'Giliran Anda' && $isi ? ' giliranku' : '' ?>"><h2><?= $judul ?> <span class="hitung"><?= count($isi) ?></span></h2>
 <?php if (!$isi): ?><p class="redup"><?= $kosong ?></p><?php else: ?>
+<?php if (!$sudahBerjudul): $sudahBerjudul = true ?><div class="judul-kolom" aria-hidden="true"><span>Nomor polisi</span><span>Kendaraan</span><span>Status</span><span>Nilai</span></div><?php endif ?>
 <ul class="klaim"><?php array_map($satu, array_slice($isi, 0, TAMPIL_AWAL)) ?></ul>
 <?php if ($sisa): ?><details class="lagi"><summary>Tampilkan <?= count($sisa) ?> lainnya</summary><ul class="klaim"><?php array_map($satu, $sisa) ?></ul></details><?php endif ?>
 <?php endif ?>

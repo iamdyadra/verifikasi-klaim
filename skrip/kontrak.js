@@ -9,7 +9,7 @@ import { siapkanRahasia } from "./rahasia.js";
 const berkas = path.join(AKAR, "jaringan.json");
 // Mode belajar menimpa jaringan.json, jadi alamat kontrak Besu punya catatan sendiri di sini.
 const catatanBesu = path.join(AKAR, "jaringan-besu", "kontrak.json");
-/** Ekor bytecode cuma sidik jari kode sumber, yang berubah walau yang diganti hanya komentar. Jadi tidak ikut dibandingkan. */
+/** Ekor bytecode hanya sidik jari kode sumber, yang berubah walau yang diganti hanya komentar. Jadi tidak ikut dibandingkan. */
 const inti = (kode) => kode.slice(0, -2 * (parseInt(kode.slice(-4), 16) + 2));
 const tulis = (tujuan, isi) => fs.writeFileSync(tujuan, JSON.stringify(isi, null, 2));
 

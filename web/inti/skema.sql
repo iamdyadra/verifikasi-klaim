@@ -1,5 +1,5 @@
 -- Isi database SATU pihak. Dibuat skrip/database.php, satu database untuk satu pihak.
--- Tabel klaim, part, dokumen, riwayat, dan vendor cuma salinan dari blockchain, jadi bisa disalin ulang kapan saja.
+-- Tabel klaim, part, dokumen, riwayat, dan vendor hanya salinan dari blockchain, jadi bisa disalin ulang kapan saja.
 -- Nilai rupiah berupa teks, karena blockchain boleh mencatat angka yang lebih besar dari tipe angka MySQL.
 
 CREATE TABLE penanda (

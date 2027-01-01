@@ -4,13 +4,13 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { ethers } from "ethers";
-import { AKAR, ANGGOTA } from "./config.js";
-import { jalankanPhp } from "./laragon.js";
+import { AKAR, ANGGOTA } from "../skrip/config.js";
+import { jalankanPhp } from "../skrip/laragon.js";
 
-// PHP cuma menerima isian berulang kalau namanya diakhiri [].
+// PHP hanya menerima isian berulang kalau namanya diakhiri [].
 const DAFTAR = new Set(["partNama", "partNomor", "partHarga"]);
 
-/** Gambar PNG kecil dengan warna acak, buat tes yang cuma perlu berkas apa saja. */
+/** Gambar PNG kecil dengan warna acak, buat tes yang hanya perlu berkas apa saja. */
 export function gambar(warna = [...crypto.randomBytes(3)]) {
   const potong = (jenis, isi) => {
     const badan = Buffer.concat([Buffer.from(jenis), isi]);
@@ -28,12 +28,12 @@ export function gambar(warna = [...crypto.randomBytes(3)]) {
 
 /** Foto pengganti untuk klaim contoh: gambar mobil dengan bagian yang ditandai, dan tulisan "FOTO SIMULASI". */
 export function foto(daftar) {
-  const r = jalankanPhp(["skrip/foto.php"], { input: JSON.stringify(daftar), maxBuffer: 64 * 1024 * 1024 });
+  const r = jalankanPhp(["uji/foto.php"], { input: JSON.stringify(daftar), maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0 || r.stderr) throw new Error(`Foto contoh gagal digambar. ${r.stderr}`);
   return JSON.parse(r.stdout).map((isi, i) => ({ isi: Buffer.from(isi, "base64"), nama: `${daftar[i].judul.toLowerCase().replaceAll(" ", "-")}.jpg` }));
 }
 
-/** Sesinya dibuat langsung dari kunci di folder rahasia/. Jadi password pilihan kamu tidak perlu ditulis di mana pun untuk tes. */
+/** Sesinya dibuat langsung dari kunci di folder rahasia/. Jadi password pilihan Anda tidak perlu ditulis di mana pun untuk tes. */
 export function sesi(id) {
   const { kunciSesi } = JSON.parse(fs.readFileSync(path.join(AKAR, "rahasia/rahasia.json"), "utf8")).anggota[id];
   const habis = String(Math.floor(Date.now() / 1000) + 8 * 3600);
@@ -64,7 +64,7 @@ export async function masuk(id) {
   };
 }
 
-/** Vendor di portal. Langkahnya sama dengan public/aset/portal.js, cuma tanpa browser. */
+/** Vendor di portal. Langkahnya sama dengan public/aset/portal.js, hanya tanpa browser. */
 export function vendor(kunci = ethers.hexlify(ethers.randomBytes(32))) {
   const dompet = new ethers.Wallet(kunci);
   const minta = async (jalur, isi = {}) => {

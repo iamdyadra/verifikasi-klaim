@@ -23,15 +23,15 @@ function jaringan(): array
     static $j;
     return $j ??= bacaJson('jaringan.json');
 }
-function simpan(): Penyimpanan
+function simpan(): Database
 {
     static $s;
-    return $s ??= new Penyimpanan(jaringan(), idSaya(), rahasiaSaya()['sandiDatabase'] ?? '');
+    return $s ??= new Database(jaringan(), idSaya(), rahasiaSaya()['sandiDatabase'] ?? '');
 }
-function rantai(): Rantai
+function rantai(): Blockchain
 {
     static $r;
-    return $r ??= new Rantai(jaringan(), idSaya(), rahasiaSaya()['kunci'], simpan()->folder);
+    return $r ??= new Blockchain(jaringan(), idSaya(), rahasiaSaya()['kunci'], simpan()->folder);
 }
 function sinkron(): Sinkron
 {
@@ -110,7 +110,7 @@ function lebihDari(string $a, string $b): bool
 function angka(mixed $teks, string $label = 'Nilai rupiah'): string
 {
     $isi = preg_replace(['/^\s*Rp/i', '/\s/'], '', is_string($teks) ? $teks : '');
-    // Titik cuma boleh memisahkan ribuan. Tanpa cek ini, "4.5" terbaca 45 rupiah.
+    // Titik hanya boleh memisahkan ribuan. Tanpa cek ini, "4.5" terbaca 45 rupiah.
     if (preg_match('/^\d{1,3}(\.\d{3})+$/D', $isi)) $isi = str_replace('.', '', $isi);
     if (!preg_match('/^[1-9]\d{0,14}$/D', $isi)) throw new Salah("$label harus angka bulat, contoh 4.500.000.");
     return $isi;
@@ -175,7 +175,7 @@ function jenisBerkas(string $awal): ?string
     };
 }
 
-/** Foto dari kamera HP bisa 12 juta titik, padahal di halaman cuma jadi kotak kecil. Null kalau gambarnya tidak bisa dikecilkan. */
+/** Foto dari kamera HP bisa 12 juta titik, padahal di halaman hanya jadi kotak kecil. Null kalau gambarnya tidak bisa dikecilkan. */
 function kecilkan(string $lokasi): ?string
 {
     [$lebar, $tinggi] = @getimagesize($lokasi) ?: [0, 0];
@@ -277,7 +277,7 @@ function klaimSaya(string $id): ?array
     $k = preg_match('/^0x[0-9a-f]{64}$/D', $id) ? simpan()->satu('SELECT * FROM klaim WHERE id = ?', $id) : null;
     return bolehLihat(rantai()->alamat, $k) ? statusWajar($k) : null;
 }
-/** Status yang tidak dikenal cuma muncul kalau database lokal diubah orang. Bedanya dengan blockchain tetap dilaporkan di halaman klaim. */
+/** Status yang tidak dikenal hanya muncul kalau database lokal diubah orang. Bedanya dengan blockchain tetap dilaporkan di halaman klaim. */
 function statusWajar(array $k): array
 {
     return ['status' => isset(STATUS[$k['status']]) ? $k['status'] : 0] + $k;
@@ -385,7 +385,7 @@ const LANGKAH_BERIKUT = ['Kendaraan disurvei' => 'adjuster', 'SPK diterbitkan' =
 /**
  * Urutan seperti lacak paket: yang sudah terjadi, yang sekarang, lalu yang belum.
  * Estimasi yang ditolak dan tagihan yang direvisi jadi langkah sendiri, karena catatan di blockchain memang tidak bisa dihapus.
- * @return array<array{judul: string, keadaan: string, langkah: ?array, pekerjaan: ?array, peran: ?string}> `pekerjaan` cuma ada di langkah part
+ * @return array<array{judul: string, keadaan: string, langkah: ?array, pekerjaan: ?array, peran: ?string}> `pekerjaan` hanya ada di langkah part
  */
 function perjalanan(array $k, array $langkah): array
 {
@@ -451,7 +451,7 @@ function semuaPintu(?array $k = null, bool $portal = false): array
     return $pintu;
 }
 
-/** Halaman yang dituju setelah masuk. Cuma halaman di web ini sendiri, supaya tidak bisa dipakai mengarahkan orang ke situs lain. */
+/** Halaman yang dituju setelah masuk. Hanya halaman di web ini sendiri, supaya tidak bisa dipakai mengarahkan orang ke situs lain. */
 function tujuanMasuk(mixed $ke): string
 {
     return is_string($ke) && preg_match('#^/(klaim/0x[0-9a-f]{64}|klaim/baru|daftar-vendor|cek|jaringan|panduan)$#D', $ke) ? $ke : '/';
@@ -471,7 +471,7 @@ function tampilan(string $berkas, array $isi = []): string
         // Fungsi sendiri, supaya nama variabel tampilan tidak bentrok dengan nama di sini.
         (static function () {
             extract(func_get_arg(1));
-            require __DIR__ . '/tampilan/' . func_get_arg(0) . '.php';
+            require __DIR__ . '/../tampilan/' . func_get_arg(0) . '.php';
         })($berkas, $isi);
         return (string) ob_get_clean();
     } catch (Throwable $galat) {

@@ -4,8 +4,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { ethers } from "ethers";
-import { AKAR, ANGGOTA, bacaJaringan, sambung } from "./config.js";
-import { kueri } from "./database.js";
+import { AKAR, ANGGOTA, bacaJaringan, sambung } from "../skrip/config.js";
+import { kueri } from "../skrip/database.js";
 import { gambar, masuk, vendor } from "./klien.js";
 
 const jaringan = bacaJaringan();
@@ -53,15 +53,15 @@ for (const jahat of ["//situs-lain.test", "http://situs-lain.test", "/\\situs-la
 lapor("setelah masuk langsung ke klaim yang tadi dituju, dan tidak bisa diarahkan ke situs lain");
 
 // -------------------------------------------------------- Berkas rahasia
-// Folder project ada di dalam www Laragon, jadi harus dipastikan cuma public/ yang bisa dibuka.
+// Folder project ada di dalam www Laragon, jadi harus dipastikan hanya public/ yang bisa dibuka.
 for (const asal of ["http://localhost:3000", "http://localhost:3001", "http://localhost/GSS_blockchain"])
-  for (const b of ["rahasia/password.txt", "rahasia/rahasia.json", "jaringan.json", "data/web.log", "web/awal.php", ".htaccess", "../rahasia/password.txt", "..%2frahasia%2fpassword.txt"]) {
+  for (const b of ["rahasia/password.txt", "rahasia/rahasia.json", "jaringan.json", "data/web.log", "web/inti/awal.php", ".htaccess", "../rahasia/password.txt", "..%2frahasia%2fpassword.txt"]) {
     const r = await fetch(`${asal}/${b}`, { redirect: "manual" }).catch(() => null);
     if (r) assert.notEqual(r.status, 200, `${asal}/${b} bisa dibuka`);
   }
 lapor("rahasia, database, dan kode program tidak bisa dibuka lewat browser");
 
-// Aturan "tiap pihak punya database sendiri" dijaga MySQL-nya, bukan cuma oleh kode web.
+// Aturan "tiap pihak punya database sendiri" dijaga MySQL-nya, bukan hanya oleh kode web.
 const awalan = jaringan.mode === "besu" ? "klaim" : "simulasi";
 assert.deepEqual(kueri("bengkel", "SELECT nilai FROM penanda WHERE nama = 'jaringan'"), [{ nilai: jaringan.id }]);
 for (const sql of [...["asuransi_a", "asuransi_b", "adjuster"].map((p) => `SELECT * FROM ${awalan}_${p}.klaim`), "DROP TABLE klaim"])
@@ -123,7 +123,7 @@ lapor("foto di halaman sudah dikecilkan, dan kalau file aslinya diganti orang la
 
 assert.deepEqual(lacak(pintu), ["sudah Klaim diajukan", "kini Kendaraan disurvei", ...NANTI]);
 const sebelum = JSON.parse((await adjuster.buka(`/perubahan?klaim=${id}`)).teks).versi;
-assert.match((await adjuster.buka(klaim)).teks, /Giliran kamu[^]*Survei kendaraan/);
+assert.match((await adjuster.buka(klaim)).teks, /Giliran Anda[^]*Survei kendaraan/);
 assert.match((await asuransi.buka(klaim)).teks, /Menunggu Adjuster/);
 const surveiJadi = await adjuster.kirim(`${klaim}/survei`, { catatan: "Sesuai" }, [gambar()]);
 sukses(surveiJadi);
@@ -174,7 +174,7 @@ lapor("keputusan verifikasi yang kosong ditolak");
 assert.match((await asuransi.kirim(`${klaim}/verifikasi`, { keputusan: "1", catatan: "" })).galat, /Tulis alasannya/);
 sukses(await asuransi.kirim(`${klaim}/verifikasi`, { keputusan: "1", catatan: "Foto kurang jelas" }));
 const direvisi = (await bengkel.buka(klaim)).teks;
-assert.match(direvisi, /Giliran kamu[^]*Foto kurang jelas/);
+assert.match(direvisi, /Giliran Anda[^]*Foto kurang jelas/);
 assert.deepEqual(lacak(direvisi).slice(3), ["sudah Part datang dan dipasang", "sudah Tagihan dikirim", "gagal Diminta revisi", "kini Tagihan dikirim ulang", "nanti Terverifikasi"]);
 sukses(await tagihan("1.400.000"));
 sukses(await asuransi.kirim(`${klaim}/verifikasi`, { keputusan: "0", catatan: "" }));
@@ -190,7 +190,7 @@ sukses(await adjuster.kirim(`${ulang}/survei`, { catatan: "Sesuai" }, [gambar()]
 assert.match((await asuransi.kirim(`${ulang}/tolak-estimasi`, { catatan: "" })).galat, /kosong/);
 sukses(await asuransi.kirim(`${ulang}/tolak-estimasi`, { catatan: "Harga bemper ketinggian" }));
 const ditolak = (await bengkel.buka(ulang)).teks;
-assert.match(ditolak, /Giliran kamu[^]*Harga bemper ketinggian/);
+assert.match(ditolak, /Giliran Anda[^]*Harga bemper ketinggian/);
 assert.deepEqual(lacak(ditolak), ["sudah Klaim diajukan", "sudah Kendaraan disurvei", "gagal Estimasi ditolak", "kini Estimasi diajukan ulang", "nanti Kendaraan disurvei", ...NANTI]);
 const revisi = { catatan: "Harga disesuaikan", jasa: "", partNama: "Bemper", partNomor: "B1", partHarga: "900.000" };
 sukses(await bengkel.kirim(`${ulang}/ulang`, revisi));

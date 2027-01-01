@@ -50,19 +50,19 @@ export function siapkanRahasia() {
   return simpan({ anggota });
 }
 
-/** Kunci vendor contoh disimpan, supaya kamu bisa memulihkannya di portal vendor dan melanjutkan pesanannya. */
+/** Kunci vendor contoh disimpan, supaya Anda bisa memulihkannya di portal vendor dan melanjutkan pesanannya. */
 export function kunciVendorContoh() {
   const tujuan = path.join(folder, "kunci-vendor-contoh.txt");
   if (!fs.existsSync(tujuan)) fs.writeFileSync(tujuan, `0x${acak(32)}`, { mode: 0o600 });
   return fs.readFileSync(tujuan, "utf8").trim();
 }
 
-/** Password pilihan pengguna cuma disimpan dalam bentuk acakan, jadi tidak bisa dibaca lagi dari berkas mana pun. */
+/** Password pilihan pengguna hanya disimpan dalam bentuk acakan, jadi tidak bisa dibaca lagi dari berkas mana pun. */
 export function gantiPassword(id, password) {
   const rahasia = siapkanRahasia();
   Object.assign(rahasia.anggota[id], { password: sandikan(password), kunciSesi: acak(32) }); // yang sedang masuk harus masuk lagi
   simpan(rahasia);
   if (!fs.existsSync(berkasPassword)) return;
   const baris = fs.readFileSync(berkasPassword, "utf8").trim().split("\n");
-  fs.writeFileSync(berkasPassword, baris.map((b) => (b.includes(`:${ANGGOTA[id].port} `) ? barisPassword(id, "(sudah kamu ganti sendiri)") : b)).join("\n") + "\n", { mode: 0o600 });
+  fs.writeFileSync(berkasPassword, baris.map((b) => (b.includes(`:${ANGGOTA[id].port} `) ? barisPassword(id, "(sudah Anda ganti sendiri)") : b)).join("\n") + "\n", { mode: 0o600 });
 }

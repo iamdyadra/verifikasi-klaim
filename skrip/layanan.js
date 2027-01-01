@@ -36,7 +36,7 @@ const tanyaNode = (method) => fetch(`http://127.0.0.1:${PORT_NODE}`, { method: "
 
 // ------------------------------------------------- Apache dan MySQL Laragon
 
-/** Yang dicatat cuma program yang dinyalakan dari sini. Yang dinyalakan lewat Laragon tidak ikut dimatikan. */
+/** Yang dicatat hanya program yang dinyalakan dari sini. Yang dinyalakan lewat Laragon tidak ikut dimatikan. */
 const bacaCatatan = () => (fs.existsSync(berkasCatatan) ? JSON.parse(fs.readFileSync(berkasCatatan, "utf8")) : {});
 function catat(isi) {
   fs.mkdirSync(path.dirname(berkasCatatan), { recursive: true });
@@ -62,7 +62,7 @@ export async function nyalakanMysql() {
   return "dinyalakan";
 }
 
-/** Perintah "httpd -k" di Windows cuma untuk Apache yang dipasang sebagai service. Yang tidak, menunggu sinyal bernama ini. */
+/** Perintah "httpd -k" di Windows hanya untuk Apache yang dipasang sebagai service. Yang tidak, menunggu sinyal bernama ini. */
 function sinyalApache(apache, tanda) {
   const pid = Number(fs.readFileSync(path.resolve(path.dirname(apache), "../logs/httpd.pid"), "utf8"));
   powershell(`[Threading.EventWaitHandle]::OpenExisting('ap${pid}_${tanda}').Set()`);
@@ -130,7 +130,7 @@ export async function nyalakanBesu() {
   }
   const image = fs.readFileSync(compose, "utf8").match(/image: (\S+)/)[1];
   if (docker("image", "inspect", image).status !== 0) {
-    console.log("   Mengunduh Besu. Cuma sekali ini, dan perlu internet...");
+    console.log("   Mengunduh Besu. Hanya sekali ini, dan perlu internet...");
     if (jalankan("docker", ["pull", image], { stdio: "inherit" }).status !== 0) throw new Error("Besu gagal diunduh. Sambungkan internet, lalu ulangi.");
   }
   const r = docker("compose", "-f", compose, "up", "-d");

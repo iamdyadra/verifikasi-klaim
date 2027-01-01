@@ -1,11 +1,11 @@
 <?php
-// Dipanggil skrip/uji-php.js: menghitung dengan kode PHP yang dipakai web, lalu hasilnya dibandingkan di sana.
+// Dipanggil uji/php.js: menghitung dengan kode PHP yang dipakai web, lalu hasilnya dibandingkan di sana.
 declare(strict_types=1);
-require __DIR__ . '/../web/awal.php';
-require __DIR__ . '/../web/bantu.php';
+require __DIR__ . '/../web/inti/awal.php';
+require __DIR__ . '/../web/inti/fungsi.php';
 
 $m = json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERROR);
-$rantai = new Rantai(['alamat' => ['uji' => $m['alamat']], 'rpc' => ['uji' => $m['rpc']], 'kontrak' => $m['kontrak'], 'mode' => 'besu'], 'uji', $m['kunci'], sys_get_temp_dir());
+$rantai = new Blockchain(['alamat' => ['uji' => $m['alamat']], 'rpc' => ['uji' => $m['rpc']], 'kontrak' => $m['kontrak'], 'mode' => 'besu'], 'uji', $m['kunci'], sys_get_temp_dir());
 (new ReflectionProperty($rantai, 'chainId'))->setValue($rantai, $m['chainId']);
 /** Foto rebah dengan catatan EXIF "putar 90 derajat", seperti HP yang dipegang tegak. Setelah tegak, merahnya ada di kiri atas. */
 function fotoHp(): string
@@ -33,8 +33,8 @@ echo json_encode([
     'sandi' => array_map(fn($p) => $abi->sandiPanggilan($p[0], $p[1]), $m['panggilan']),
     'transaksi' => array_map(fn($t) => $rantai->tandaTanganiTransaksi($t['nonce'], $t['hargaGas'], $t['gas'], $m['kontrak'], $t['data']), $m['transaksi']),
     'pesan' => array_map($rantai->tandaTanganiPesan(...), $m['pesan']),
-    'pemilik' => array_map(fn($t) => Rantai::pulihkan($t[0], $t[1]), $m['tandaTangan']),
-    'rentang' => Rantai::potongRentang(1, 12_345),
+    'pemilik' => array_map(fn($t) => Blockchain::pulihkan($t[0], $t[1]), $m['tandaTangan']),
+    'rentang' => Blockchain::potongRentang(1, 12_345),
     'angka' => array_map(function ($t) {
         try {
             return angka($t);

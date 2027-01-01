@@ -22,7 +22,7 @@ if ($teks): ?><dl><?php foreach ($teks as $label => $t): ?><dt><?= $label ?></dt
 <?php foreach ($perjalanan as $p): ?>
 <li class="<?= $p['keadaan'] ?>"<?= $p['keadaan'] === 'kini' ? ' aria-current="step"' : '' ?>>
 <h3><?= e($p['judul']) ?></h3>
-<?php if ($p['keadaan'] === 'kini'): ?><p class="sekarang">Sekarang: <?= $giliran === $peran ? 'giliran kamu' : 'menunggu ' . e($siapa) ?></p>
+<?php if ($p['keadaan'] === 'kini'): ?><p class="sekarang">Sekarang: <?= $giliran === $peran ? 'giliran Anda' : 'menunggu ' . e($siapa) ?></p>
 <?php elseif ($p['keadaan'] === 'nanti'): ?><p class="redup">oleh <?= e(namaPihak($k[$p['peran']])) ?></p><?php endif ?>
 <?php if ($p['langkah']) $isi($p['langkah'], $p === $tagihanAkhir ? rupiah($k['nilai_tagihan']) : '') ?>
 <?php if ($p['pekerjaan'] !== null): ?>

@@ -68,7 +68,7 @@ final class Abi
 
     // --------------------------------------------------------------- Menulis
 
-    /** Nilai yang panjangnya tetap ditulis langsung. Yang panjangnya berubah-ubah ditaruh di belakang, dan di depan cuma letaknya. */
+    /** Nilai yang panjangnya tetap ditulis langsung. Yang panjangnya berubah-ubah ditaruh di belakang, dan di depan hanya letaknya. */
     public static function sandi(array $tipe, array $nilai): string
     {
         $nilai = array_values($nilai);

@@ -1,6 +1,6 @@
 <?php
 // Portal vendor. Hanya ada di web adjuster, supaya konfirmasi vendor tidak lewat server bengkel.
-// Vendor tidak menjalankan node. Dia menandatangani di browser, portal ini cuma meneruskan ke blockchain.
+// Vendor tidak menjalankan node. Dia menandatangani di browser, portal ini hanya meneruskan ke blockchain.
 // Kunci vendor tidak pernah dikirim ke sini, jadi pemilik portal pun tidak bisa memalsukan tanda tangannya.
 declare(strict_types=1);
 
@@ -17,7 +17,7 @@ function pesananVendor(string $alamat): array
 function apiVendor(string $jalur): never
 {
     $waktu = $_SERVER['HTTP_X_WAKTU'] ?? '';
-    $alamat = Rantai::pemilikTandaTangan("Portal vendor $jalur pada $waktu", $waktu, $_SERVER['HTTP_X_TANDA_TANGAN'] ?? '');
+    $alamat = Blockchain::pemilikTandaTangan("Portal vendor $jalur pada $waktu", $waktu, $_SERVER['HTTP_X_TANDA_TANGAN'] ?? '');
     if (!$alamat) jawabJson(['galat' => 'Tanda tangan tidak sah. Cek jam di perangkat ini.'], 401);
     $isi = json_decode((string) file_get_contents('php://input', length: 50_000), true) ?? [];
     try {
@@ -60,7 +60,7 @@ function vendorKirim(string $alamat, array $isi): array
     ['klaimId' => $klaimId, 'baris' => $baris, 'unit' => $unit, 'suratJalan' => $teksSurat] = $isi + ['klaimId' => null, 'baris' => null, 'unit' => null, 'suratJalan' => null];
     if (!array_any(pesananVendor($alamat), fn($p) => $p['klaimId'] === $klaimId && $p['baris'] === $baris && $p['bisaKirim'])) throw new Salah('Pesanan itu tidak ada atau sudah dikirim.');
     if (!is_string($teksSurat) || !is_string($unit) || !preg_match('/^0x[0-9a-f]{64}$/D', $unit)) throw new Salah('Data pengiriman tidak lengkap.');
-    $ttd = Rantai::uraiTandaTangan($isi['tandaTangan'] ?? null) ?? throw new Salah('Data pengiriman rusak.');
+    $ttd = Blockchain::uraiTandaTangan($isi['tandaTangan'] ?? null) ?? throw new Salah('Data pengiriman rusak.');
     // Surat jalan tidak bisa diganti setelah tercatat, jadi bentuknya dicek sebelum diteruskan.
     $surat = json_decode($teksSurat, true);
     $boleh = ['nomorSuratJalan', 'namaPart', 'nomorPart', 'nomorSeri', 'garam'];

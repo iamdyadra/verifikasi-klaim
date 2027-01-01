@@ -1,5 +1,5 @@
 <?php
-// Halaman pilih pihak. Tidak ada data atau kunci yang lewat sini, cuma tautan dan keadaan sistemnya.
+// Halaman pilih pihak. Tidak ada data atau kunci yang lewat sini, hanya tautan dan keadaan sistemnya.
 declare(strict_types=1);
 
 // Folder ini juga punya alamat otomatis dari Laragon (GSS_blockchain.test). Dari situ diantar ke alamat yang sebenarnya.
@@ -17,7 +17,7 @@ $pihak = [
     ['vendor', 3004, '/vendor', 'Vendor part', 'Tanda tangani pengiriman, cetak label. Tanpa password'],
 ];
 
-/** Cuma bertanya nomor jaringan: 20261 untuk Besu, yang lain simulasi. */
+/** Hanya bertanya nomor jaringan: 20261 untuk Besu, yang lain simulasi. */
 $nyala = null;
 $curl = curl_init('http://127.0.0.1:8545');
 curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT_MS => 700, CURLOPT_TIMEOUT => 3, CURLOPT_PROXY => '', CURLOPT_HTTPHEADER => ['content-type: application/json'], CURLOPT_POSTFIELDS => '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}']);
@@ -49,9 +49,9 @@ header('Cache-Control: no-store');
 <link rel="stylesheet" href="<?= aset('web.css') ?>">
 </head>
 <body>
-<header class="atas"><div><strong class="pihak">Verifikasi klaim perbaikan kendaraan</strong></div></header>
+<header class="atas"><div><strong class="merek">Verifikasi Klaim Perbaikan Kendaraan</strong></div></header>
 <main>
-  <h1>Mau masuk sebagai siapa?</h1>
+  <h1>Pilih pihak untuk masuk</h1>
   <?php if ($masalah): ?><p class="pesan salah panjang" role="alert"><?= e($masalah) ?></p>
   <?php else: ?><p class="pengantar" role="status"><span class="cocok">Sistem siap.</span> Blockchain menyala (<?= $nyala === 'besu' ? 'Besu, 4 node' : 'simulasi, satu node' ?>), database menyala (MySQL).</p><?php endif ?>
   <ul class="klaim pintu">
@@ -61,7 +61,7 @@ header('Cache-Control: no-store');
   </ul>
   <section class="kartu panjang"><h2>Urutan satu klaim</h2>
   <ol class="alur"><li><strong>Bengkel</strong> mengajukan estimasi dan foto kerusakan.</li><li><strong>Adjuster</strong> menyurvei kendaraan.</li><li><strong>Asuransi</strong> menerbitkan SPK, izin untuk memperbaiki.</li><li><strong>Bengkel</strong> memesan part, <strong>vendor</strong> mengirimnya dengan label.</li><li><strong>Bengkel</strong> memasang part, lalu menagih.</li><li><strong>Asuransi</strong> memeriksa bukti dan memutuskan.</li></ol></section>
-  <p class="redup panjang">Tiap pihak punya web, database, dan kuncinya sendiri. Yang menghubungkan mereka cuma blockchain. Ini purwarupa untuk skripsi, jadi semua klaim di dalamnya cuma simulasi.</p>
+  <p class="redup panjang">Tiap pihak punya web, database, dan kuncinya sendiri. Yang menghubungkan mereka hanya blockchain. Ini purwarupa untuk skripsi, jadi semua klaim di dalamnya hanya simulasi.</p>
 </main>
 </body>
 </html>

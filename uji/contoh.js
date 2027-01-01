@@ -1,9 +1,9 @@
 // Mengisi klaim contoh lewat web, sekaligus mengecek alurnya dari ujung ke ujung. Semua data dan fotonya karangan.
 import assert from "node:assert/strict";
-import { bacaJaringan } from "./config.js";
-import { kueri } from "./database.js";
+import { bacaJaringan } from "../skrip/config.js";
+import { kueri } from "../skrip/database.js";
 import { foto, masuk, vendor } from "./klien.js";
-import { kunciVendorContoh } from "./rahasia.js";
+import { kunciVendorContoh } from "../skrip/rahasia.js";
 
 const { alamat } = bacaJaringan();
 const [bengkel, asuransiA, asuransiB, adjuster] = await Promise.all(["bengkel", "asuransi-a", "asuransi-b", "adjuster"].map(masuk));
@@ -75,7 +75,7 @@ assert.equal(kiriman.kode, 200, kiriman.galat);
 assert.doesNotMatch((await bengkel.buka(klaim)).teks, new RegExp(kiriman.label));
 assert.equal((await bengkel.kirim(`${klaim}/terima`, { baris: 0, kode: "TEBAK-ASAL-ASALAN" })).kode, 400);
 sukses(await bengkel.kirim(`${klaim}/terima`, { baris: 0, kode: kiriman.label }));
-lapor("part cuma bisa diterima pakai kode di label barangnya");
+lapor("part hanya bisa diterima pakai kode di label barangnya");
 
 const tagihan = { nilai: "4.800.000", nomorInvoice: `INV-${avanza.nomor}`, catatan: "" };
 assert.equal((await bengkel.kirim(`${klaim}/selesai`, tagihan, [avanza.foto.selesai])).kode, 400);

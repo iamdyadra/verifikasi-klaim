@@ -4,6 +4,7 @@ import mochaEthers from "@nomicfoundation/hardhat-toolbox-mocha-ethers";
 
 export default defineConfig({
   plugins: [mochaEthers],
+  paths: { tests: { mocha: "./uji/kontrak" } },
   solidity: {
     version: "0.8.30",
     // Compiler diambil dari paket npm "solc", jadi tidak perlu unduhan terpisah.

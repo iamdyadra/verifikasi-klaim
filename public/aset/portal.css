@@ -1,4 +1,4 @@
-/* Cuma yang khusus portal vendor. Sisanya memakai web.css. */
+/* Hanya yang khusus portal vendor. Sisanya memakai web.css. */
 main > :not(dialog) { max-width: 620px; }
 .atas .pihak { margin-right: 0; }
 #siapa { margin-right: auto; }

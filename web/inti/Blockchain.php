@@ -17,7 +17,7 @@ class Ditolak extends Exception
     }
 }
 
-final class Rantai
+final class Blockchain
 {
     // Besu menolak pencarian catatan yang rentangnya lebih dari 5.000 blok, jadi dicari sepotong-sepotong.
     private const RENTANG = 4000;

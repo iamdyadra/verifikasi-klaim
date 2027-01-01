@@ -1,6 +1,6 @@
 <?php
 // Kartu paling atas di halaman klaim: giliran siapa, apa tugasnya, dan formulirnya.
-// Tombol di sini cuma soal tampilan. Boleh atau tidaknya tetap ditentukan smart contract.
+// Tombol di sini hanya soal tampilan. Boleh atau tidaknya tetap ditentukan smart contract.
 require_once __DIR__ . '/bagian.php';
 [$id, $s] = [$k['id'], STATUS[$k['status']]];
 $milikku = $giliran === $peran;
@@ -36,15 +36,15 @@ $siapTagih = $peran === 'bengkel' && ($s === 'Perlu revisi' || ($s === 'SPK terb
         . unggahan('Invoice dan foto hasil', true) . kolomCatatan(), 'Kirim tagihan')],
 
     $peran === 'asuransi' && $s === 'Menunggu verifikasi' => ['Periksa tagihan ' . rupiah($k['nilai_tagihan']), formAksi($id, 'verifikasi',
-        '<p>' . (array_all($dokumen, fn($d) => $d['keadaan'] === 'cocok') ? 'Sistem sudah memastikan tagihannya tidak melebihi SPK dan semua berkasnya asli.' : '<span class="berubah">Ada berkas yang berubah atau belum diterima. Lihat di perjalanan klaim.</span>') . ' Isi fotonya tetap harus kamu lihat sendiri: cek foto pasang dan invoice di bawah.</p>'
+        '<p>' . (array_all($dokumen, fn($d) => $d['keadaan'] === 'cocok') ? 'Sistem sudah memastikan tagihannya tidak melebihi SPK dan semua berkasnya asli.' : '<span class="berubah">Ada berkas yang berubah atau belum diterima. Lihat di perjalanan klaim.</span>') . ' Isi fotonya tetap harus Anda lihat sendiri: cek foto pasang dan invoice di bawah.</p>'
         . pilihan('Hasil', [['Terverifikasi, klaim sah', 'Klaim selesai.', false], ['Minta revisi bukti', 'Bengkel melengkapi bukti, lalu menagih ulang.', true], ['Tolak klaim', 'Klaim ditutup dan tidak bisa ditagih lagi.', true]])
         . kolomCatatan() . unggahan('Lampiran', false), 'Simpan hasil', yakin: PERMANEN)],
 
-    default => [$tugas, '<p>Belum ada yang perlu kamu lakukan. Halaman ini berubah sendiri kalau ada kabar baru.</p>'],
+    default => [$tugas, '<p>Belum ada yang perlu Anda lakukan. Halaman ini berubah sendiri kalau ada kabar baru.</p>'],
 };
 ?>
 <section class="tugas <?= $milikku ? 'giliranku' : ($s === 'Klaim ditolak' ? 'gagal' : ($giliran ? 'tunggu' : 'selesai')) ?>" aria-labelledby="tugas">
-<p class="giliran"><?= $milikku ? 'Giliran kamu' : ($giliran ? 'Menunggu ' . e($siapa) : 'Klaim selesai') ?></p>
+<p class="giliran"><?= $milikku ? 'Giliran Anda' : ($giliran ? 'Menunggu ' . e($siapa) : 'Klaim selesai') ?></p>
 <div class="isi">
 <h2 id="tugas"><?= e($judul) ?></h2>
 <?php if ($alasan): ?><p class="alasan"><strong>Catatan asuransi:</strong> <?= e($alasan) ?></p><?php endif ?>
@@ -52,8 +52,8 @@ $siapTagih = $peran === 'bengkel' && ($s === 'Perlu revisi' || ($s === 'SPK terb
 <?php if ($peran === 'bengkel' && $s === 'SPK terbit'): ?>
 <div class="sampingan"><h3>Pekerjaan lain</h3><div class="pembuka-pembuka">
 <?= pembuka('Tambah foto produksi', formAksi($id, 'produksi', '<label>Tahap<select name="tahap">' . implode('', array_map(fn($t) => '<option>' . e($t) . '</option>', TAHAP)) . '</select></label>' . unggahan('Foto', true) . kolomCatatan(), 'Simpan foto'), 'sampingan') ?>
-<?= pembuka('Ajukan estimasi tambahan', formAksi($id, 'tambahan', '<p>Untuk kerusakan yang baru kelihatan. Sebelum diputuskan asuransi, pekerjaan part lain di klaim ini berhenti dulu.</p>' . isianBiaya() . unggahan('Foto kerusakan tambahan', true) . kolomCatatan(), 'Ajukan tambahan'), 'sampingan') ?>
+<?= pembuka('Ajukan estimasi tambahan', formAksi($id, 'tambahan', '<p>Untuk kerusakan yang baru terlihat. Sebelum diputuskan asuransi, pekerjaan part lain di klaim ini berhenti sementara.</p>' . isianBiaya() . unggahan('Foto kerusakan tambahan', true) . kolomCatatan(), 'Ajukan tambahan'), 'sampingan') ?>
 </div></div>
 <?php endif ?>
-<?php if ($pintu): ?><p class="buka-pihak"><a href="<?= e($pintu['alamat']) ?>">Buka sebagai <?= e($pintu['nama']) ?></a> <span class="redup">Cuma ada di purwarupa ini, supaya bisa dicoba di satu laptop.</span></p><?php endif ?>
+<?php if ($pintu): ?><p class="buka-pihak"><a href="<?= e($pintu['alamat']) ?>">Buka sebagai <?= e($pintu['nama']) ?></a> <span class="redup">Hanya ada di purwarupa ini, supaya bisa dicoba di satu laptop.</span></p><?php endif ?>
 </div></section>

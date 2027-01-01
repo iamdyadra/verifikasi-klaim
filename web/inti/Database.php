@@ -10,7 +10,7 @@ function sidikJari(string $isi): string
 /** MySQL tidak menjawab, atau databasenya belum disiapkan untuk jaringan yang sedang dipakai. */
 class DatabaseMati extends Exception {}
 
-final class Penyimpanan
+final class Database
 {
     public const OPSI = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false, PDO::ATTR_TIMEOUT => 3];
 

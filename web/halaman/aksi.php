@@ -77,7 +77,7 @@ function daftarAksi(): array
             $vendor = teks('vendor');
             if ((vendorDari($vendor)['status'] ?? 0) !== 2) throw new Salah('Pilih vendor yang sudah aktif.');
             $rincian = rincianPart($k['id'])[$baris] ?? throw new Salah('Rincian SPK belum diterima dari asuransi. Coba lagi sebentar.');
-            // Vendor cuma melihat berkas ini: tanpa nomor polisi, nama pemilik, atau harga di SPK.
+            // Vendor hanya melihat berkas ini: tanpa nomor polisi, nama pemilik, atau harga di SPK.
             $data = ['nomorPo' => teks('nomorPo'), 'baris' => $baris, 'vendor' => $vendor, 'namaPart' => $rincian['nama'], 'nomorPart' => $rincian['nomor'] ?? '', 'kendaraan' => identitas($k)['kendaraan'] ?? ''];
             catat([dariData(J::PesananPart, $data)], fn($d) => rantai()->kirim('pesanPart', $k['id'], $baris, $vendor, $d));
         },
@@ -91,7 +91,7 @@ function daftarAksi(): array
                 fn($d) => rantai()->kirim('batalkanPart', $k['id'], $baris, $d));
         },
         'terima' => function (array $k) {
-            // Yang dibandingkan hash dari kode di label. Kodenya sendiri tidak ada di sistem mana pun, cuma di barangnya.
+            // Yang dibandingkan hash dari kode di label. Kodenya sendiri tidak ada di sistem mana pun, hanya di barangnya.
             $kode = preg_replace('/[^A-Z0-9]/', '', strtoupper(teks('kode')));
             rantai()->kirim('terimaPart', $k['id'], nomorBaris(), sidikJari($kode));
             salinHasilnya();

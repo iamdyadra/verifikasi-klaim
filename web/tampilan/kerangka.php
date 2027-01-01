@@ -16,6 +16,7 @@ $sini = ['Klaim' => '/', 'Ajukan klaim' => '/klaim/baru', 'Vendor part' => '/daf
 <body data-pihak="<?= e(idSaya()) ?>"<?php if ($versi !== null): ?> data-versi="<?= e($versi) ?>" data-klaim="<?= e($k['id'] ?? '') ?>"<?php endif ?>>
 <a class="lompat" href="#isi">Langsung ke isi</a>
 <header class="atas"><div>
+  <a class="merek" href="/">Verifikasi Klaim</a>
   <strong class="pihak"><?= e(saya()['nama']) ?></strong>
   <?php if ($masuk): ?>
   <nav aria-label="Menu utama">

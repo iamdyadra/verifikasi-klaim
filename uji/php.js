@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { Worker } from "node:worker_threads";
 import { ethers } from "ethers";
-import { bacaKontrak } from "./config.js";
-import { jalankanPhp } from "./laragon.js";
-import { sandikan } from "./rahasia.js";
+import { bacaKontrak } from "../skrip/config.js";
+import { jalankanPhp } from "../skrip/laragon.js";
+import { sandikan } from "../skrip/rahasia.js";
 
 const acak = (n = 32) => ethers.hexlify(ethers.randomBytes(n));
 const dompet = ethers.Wallet.createRandom();
@@ -45,7 +45,7 @@ const nodeTiruan = new Worker(`
 `, { eval: true });
 const [portTiruan] = await once(nodeTiruan, "message");
 
-const php = jalankanPhp(["skrip/uji.php"], {
+const php = jalankanPhp(["uji/hitung.php"], {
   input: JSON.stringify({ rpc: `http://127.0.0.1:${portTiruan}`, simpananPassword: sandikan("rahasia bengkel é"), cobaPassword: ["rahasia bengkel é", "rahasia bengkel e", ""], alamat: dompet.address, kunci: dompet.privateKey, kontrak, chainId, panggilan, transaksi, pesan, tandaTangan: [...tandaTangan, ["x", "0x12"], ["x", `0x${"00".repeat(64)}1b`]], angka: Object.keys(RUPIAH), titik: ["1000", "0", "999", "12345678"] }),
 });
 await nodeTiruan.terminate();

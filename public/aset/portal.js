@@ -115,9 +115,9 @@ async function muat() {
     $("nama").textContent = info.nama ?? "Vendor";
     // Status 0: menunggu adjuster, 1: menunggu asuransi, 2: aktif.
     $("keterangan").textContent = [
-      "Bacakan kode usaha di bawah waktu adjuster menghubungimu. Jangan bacakan ke orang yang tidak kamu kenal.",
-      "Adjuster sudah mencocokkan kodenya. Tinggal menunggu asuransi mengaktifkan, belum ada yang perlu kamu lakukan.",
-      "Usahamu sudah aktif dan bisa menerima pesanan.",
+      "Bacakan kode usaha di bawah waktu adjuster menghubungi Anda. Jangan bacakan ke orang yang tidak Anda kenal.",
+      "Adjuster sudah mencocokkan kodenya. Tinggal menunggu asuransi mengaktifkan, belum ada yang perlu Anda lakukan.",
+      "Usaha Anda sudah aktif dan bisa menerima pesanan.",
     ][info.status];
     [...$("tahap").children].forEach((li, i) => { li.className = i <= info.status ? "sudah" : i === info.status + 1 ? "kini" : ""; });
     $("tahap").hidden = info.status === 2;
@@ -130,7 +130,7 @@ async function muat() {
     const lain = info.pesanan.filter((p) => !p.bisaKirim).sort((a, b) => a.status - b.status);
     const bagian = (judul, isi) => (isi.length ? [buat("h2", {}, `${judul} `, buat("span", { className: "hitung", textContent: isi.length })), ...isi.map(kartuPesanan)] : []);
     $("pesanan").replaceChildren(...(info.pesanan.length ? [...(kirim.length ? bagian("Perlu dikirim", kirim) : [buat("p", { textContent: "Tidak ada part yang perlu dikirim sekarang." })]), ...bagian("Sudah diproses", lain)]
-      : info.status === 2 ? [buat("p", { className: "kartu", textContent: "Belum ada pesanan. Pesanan muncul di sini begitu bengkel memesan part dari usahamu." })] : []));
+      : info.status === 2 ? [buat("p", { className: "kartu", textContent: "Belum ada pesanan. Pesanan muncul di sini begitu bengkel memesan part dari usaha Anda." })] : []));
     $("kakiPesanan").hidden = false;
     terakhir = JSON.stringify(info);
   } catch (galat) { beri(galat.message, true); }
@@ -155,7 +155,7 @@ $("pulihkan").addEventListener("click", async () => {
 $("cadangkan").addEventListener("click", () => {
   const tautan = buat("a", { href: URL.createObjectURL(new Blob([localStorage.getItem(KUNCI)])), download: "kunci-vendor.txt" });
   tautan.click();
-  beri("Simpan filenya baik-baik. Siapa pun yang memegangnya bisa menandatangani atas nama usahamu.");
+  beri("Simpan berkasnya dengan aman. Siapa pun yang memegangnya bisa menandatangani atas nama usaha Anda.");
 });
 $("salin").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(dompet.address); $("salin").textContent = "Kode tersalin"; } catch { beri("Kodenya tidak bisa disalin otomatis. Blok kodenya, lalu tekan Ctrl+C.", true); }

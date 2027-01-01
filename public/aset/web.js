@@ -1,4 +1,4 @@
-// Pelengkap untuk web keempat pihak. Tanpa berkas ini pun semua formulir tetap jalan, cuma kurang nyaman.
+// Pelengkap untuk web keempat pihak. Tanpa berkas ini pun semua formulir tetap jalan, hanya kurang nyaman.
 const buat = (jenis, isi = {}, ...anak) => {
   const e = Object.assign(document.createElement(jenis), isi);
   e.append(...anak);

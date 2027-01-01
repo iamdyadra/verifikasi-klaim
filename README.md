@@ -51,12 +51,12 @@ Ini **blockchain konsorsium** (*permissioned*): dijalankan bersama oleh beberapa
 
 | Ciri konsorsium | Di sistem ini |
 |---|---|
-| Anggota terbatas | Cuma node dan akun di daftar izin yang boleh ikut |
+| Anggota terbatas | Hanya node dan akun di daftar izin yang boleh ikut |
 | Dijalankan bersama | Bengkel, Asuransi A, Asuransi B, dan Adjuster masing-masing punya satu node |
 | Keputusan bersama | Konsensus QBFT, minimal 3 dari 4 node harus setuju |
 | Tanpa mata uang kripto | Biaya gas nol |
 
-Buktinya bisa dilihat di menu **Jaringan** di tiap web: siapa anggotanya dan siapa yang membuat blok. Yang konsorsium cuma pilihan 1 (Besu). Mode cadangan memakai satu node di memori, jadi hanya untuk latihan. Di purwarupa ini keempat node juga masih berada di satu komputer.
+Buktinya bisa dilihat di menu **Jaringan** di tiap web: siapa anggotanya dan siapa yang membuat blok. Yang konsorsium hanya pilihan 1 (Besu). Mode cadangan memakai satu node di memori, jadi hanya untuk latihan. Di purwarupa ini keempat node juga masih berada di satu komputer.
 
 ## Alur satu klaim
 
@@ -71,7 +71,7 @@ Buktinya bisa dilihat di menu **Jaringan** di tiap web: siapa anggotanya dan sia
 | 7. Kirim tagihan | Bengkel | 3001 |
 | 8. Cek jejak part, putuskan | Asuransi | 3002 atau 3003 |
 
-Vendor baru: isi nama di portal, didaftarkan adjuster, lalu diaktifkan salah satu asuransi (menu Vendor). Bengkel sengaja tidak ikut, supaya tidak bisa bikin vendor palsu sendiri.
+Vendor baru: isi nama di portal, didaftarkan adjuster, lalu diaktifkan salah satu asuransi (menu Vendor). Bengkel sengaja tidak ikut, supaya tidak bisa membuat vendor palsu sendiri.
 
 ## Database
 
@@ -86,7 +86,7 @@ Memakai **MySQL** bawaan Laragon. Satu pihak punya satu database dan satu akun, 
 
 Untuk melihat isinya, buka http://localhost/phpmyadmin, lalu masuk sebagai `root` tanpa password. Tiap tabel dan kolom penting sudah diberi keterangan.
 
-Tabel `klaim`, `part`, `dokumen`, `riwayat`, dan `vendor` cuma salinan dari blockchain. Kalau isinya diubah diam-diam, web menampilkan tulisan TIDAK cocok, dan tombol di situ bisa menyalin ulang yang benar dari blockchain.
+Tabel `klaim`, `part`, `dokumen`, `riwayat`, dan `vendor` hanya salinan dari blockchain. Kalau isinya diubah diam-diam, web menampilkan tulisan TIDAK cocok, dan tombol di situ bisa menyalin ulang yang benar dari blockchain.
 
 ## Pemasangan pertama kali (perlu internet)
 
@@ -94,22 +94,22 @@ Yang diperlukan:
 
 - [Laragon](https://laragon.org) dengan Apache, MySQL, dan PHP 8.4 atau lebih baru.
 - [Node.js](https://nodejs.org) minimal 22.13. Dipakai untuk menyusun dan mengetes smart contract, bukan untuk webnya.
-- [Docker Desktop](https://www.docker.com) untuk 4 node Besu. Tanpa ini, yang bisa dipakai cuma mode cadangan.
+- [Docker Desktop](https://www.docker.com) untuk 4 node Besu. Tanpa ini, yang bisa dipakai hanya mode cadangan.
 
 Langkahnya:
 
 1. Taruh folder ini di `C:\laragon\www`.
-2. Buka Laragon, klik **Start All** sekali, lalu **Stop**. Ini cuma supaya Laragon mencatat versi PHP yang dipakai.
+2. Buka Laragon, klik **Start All** sekali, lalu **Stop**. Ini hanya supaya Laragon mencatat versi PHP yang dipakai.
 3. Klik dua kali **`Mulai Sistem.bat`**, lalu pilih 1. Pertama kali dijalankan, skrip ini mengunduh pustaka dan Besu, membuat kunci dan password, memasang kontrak, menyiapkan database, dan mendaftarkan webnya ke Apache.
 4. Mau langsung ada isinya? Buka terminal di folder ini, lalu jalankan `npm run contoh`. Hasilnya 4 klaim contoh di tahap yang berbeda-beda.
 
 Yang ditambahkan ke Laragon: satu berkas `C:\laragon\etc\apache2\sites-enabled\verifikasi-klaim.conf`, database di atas, dan empat akun MySQL berawalan `klaim_`. Project lain di Laragon tidak disentuh.
 
-## Yang enak dicoba duluan
+## Skenario yang bisa dicoba
 
 - **Part belum lengkap:** coba tagih klaim yang part-nya belum terpasang semua. Tombolnya tidak ada, dan kontraknya juga menolak.
-- **Kode asal tebak:** waktu menerima part, isi kode sembarang. Ditolak, karena kodenya cuma ada di label barang.
-- **Bukti dobel:** ajukan klaim ke Asuransi A pakai satu foto, lalu ajukan lagi ke Asuransi B pakai foto yang sama. Yang kedua ditolak.
+- **Kode asal tebak:** waktu menerima part, isi kode sembarang. Ditolak, karena kodenya hanya ada di label barang.
+- **Bukti ganda:** ajukan klaim ke Asuransi A pakai satu foto, lalu ajukan lagi ke Asuransi B pakai foto yang sama. Yang kedua ditolak.
 - **Part rusak:** batalkan part yang sudah diterima. Harganya langsung hilang dari batas tagihan, dan gantinya harus disetujui asuransi.
 - **Data diubah diam-diam:** di phpMyAdmin, buka `klaim_bengkel` > `klaim`, ganti `nilai_disetujui`, lalu buka lagi klaimnya di web Bengkel. Muncul tulisan TIDAK cocok.
 - **Cek berkas:** unduh satu foto dari web, unggah di menu Cek berkas. Lalu edit fotonya sedikit dan unggah lagi.
@@ -137,31 +137,33 @@ Nyalakan dulu sistemnya, kecuali untuk `npm test`.
 | Alamat dan peran tiap anggota, alamat dan nama usaha vendor | Password dan kunci privat |
 | Nomor acak klaim, bengkel, asuransi, dan adjuster yang terlibat, statusnya | Nomor klaim, nomor polisi, kendaraan, tanggal dan uraian kerusakan |
 | Nilai estimasi, tambahan, disetujui, dibatalkan, dan tagihan | Isi SPK, PO, surat jalan, invoice, catatan |
-| Tiap part: vendor, status, harga, hash kode label | Nama dan nomor part, kode label aslinya (cuma di label barang) |
+| Tiap part: vendor, status, harga, hash kode label | Nama dan nomor part, kode label aslinya (hanya di label barang) |
 | Hash SHA-256 dan jenis tiap berkas | Foto dan PDF-nya |
 | Riwayat: siapa melakukan apa, kapan | |
 
 ## Isi folder
 
-- `contracts/VerifikasiKlaim.sol`: aturan klaim. Siapa boleh melakukan apa, dan kapan.
-- `public/`: satu-satunya folder yang bisa dibuka browser. Semua halaman masuk lewat `index.php`.
-- `web/pihak.php`: halaman dan login satu pihak. Berkas yang sama dipakai empat alamat.
-- `web/aksi.php`: semua tombol aksi. `web/portal.php`: portal vendor. Kunci vendor dibuat dan disimpan di browsernya sendiri.
-- `web/tampilan/`: semua HTML.
-- `web/Rantai.php` dan `web/Abi.php`: menandatangani dan mengirim transaksi ke blockchain.
-- `web/Sinkron.php`: menyalin catatan blockchain ke database lokal dan mengambil berkas dari pihak lain.
-- `web/Penyimpanan.php`: database MySQL dan folder berkas satu pihak. `web/skema.sql`: isi tabelnya.
-- `laragon/klaim.conf`: alamat tiap pihak di Apache.
-- `anggota.json`: daftar anggota dan port-nya.
-- `skrip/`: menyalakan dan mematikan sistem, memasang kontrak, data contoh, dan pengujian (Node.js).
+| Folder atau berkas | Isinya |
+|---|---|
+| `contracts/` | Smart contract: siapa boleh melakukan apa, dan kapan |
+| `public/` | Satu-satunya folder yang bisa dibuka browser: `index.php`, CSS, dan JavaScript |
+| `web/halaman/` | Alur tiap halaman: `depan.php` (pilih pihak), `pihak.php` (web satu pihak), `aksi.php` (semua tombol aksi), `portal.php` (vendor) |
+| `web/tampilan/` | Semua HTML |
+| `web/inti/` | `Blockchain.php` dan `Abi.php` (tanda tangan dan kirim transaksi), `Database.php` (MySQL dan berkas), `Sinkron.php` (menyalin catatan blockchain ke MySQL), `skema.sql` (isi tabel) |
+| `skrip/` | Menyalakan, mematikan, dan menyiapkan sistem (Node.js) |
+| `uji/` | Semua pengujian dan data contoh. Tes smart contract ada di `uji/kontrak/` |
+| `laragon/` | Pengaturan Apache dan PHP untuk tiap alamat web |
+| `anggota.json` | Daftar anggota jaringan dan port-nya |
+
+Folder `data/`, `rahasia/`, dan `jaringan-besu/` dibuat otomatis waktu sistem pertama kali dinyalakan, dan tidak ikut ke GitHub.
 
 ## Kenapa dibuat begini
 
-- **Foto tidak disimpan di blockchain.** Yang disimpan cuma sidik jarinya (SHA-256). Foto berisi data pribadi dan tidak bisa dihapus kalau sudah masuk blockchain.
+- **Foto tidak disimpan di blockchain.** Yang disimpan hanya sidik jarinya (SHA-256). Foto berisi data pribadi dan tidak bisa dihapus kalau sudah masuk blockchain.
 - **Database tetap ada walau sudah memakai blockchain.** Blockchain menjaga catatannya tidak bisa diubah sepihak, tapi lambat untuk dicari dan disaring. Jadi web membaca salinannya di MySQL, lalu mencocokkannya dengan blockchain waktu klaimnya dibuka.
 - **Tiap pihak punya alamat, database, kunci, dan node sendiri.** Kalau semuanya memakai satu server, pemilik server tetap bisa mengatur semuanya, dan blockchain jadi tidak ada gunanya.
 - **Portal vendor ada di adjuster, bukan di bengkel.** Kalau di bengkel, bengkel yang menguasai jalur konfirmasi untuk barang yang dia tagih sendiri. Tanda tangan vendor tetap dicek kontrak, jadi adjuster juga tidak bisa memalsukannya.
-- **Kode label tidak dicatat di mana pun.** Yang ada di blockchain cuma hash-nya, jadi bengkel perlu barangnya untuk mengonfirmasi terima.
+- **Kode label tidak dicatat di mana pun.** Yang ada di blockchain hanya hash-nya, jadi bengkel perlu barangnya untuk mengonfirmasi terima.
 - **Harga tiap part dicatat di kontrak.** Asuransi mengisinya waktu menerbitkan SPK. Kalau part dibatalkan, kontrak sendiri yang menurunkan batas tagihan, jadi tidak bisa diakali dengan melewati web.
 - **Part yang tidak sampai, rusak, atau salah barang bisa dibatalkan.** Klaimnya tetap bisa lanjut, tapi harganya tidak bisa ditagih dan label lamanya tidak bisa dipakai lagi. Penggantinya diajukan lewat estimasi tambahan, jadi asuransi yang memutuskan.
 - **Tidak ada akun admin di kontrak.** Tidak ada yang bisa mengubah klaim diam-diam, termasuk yang memasang kontraknya.
@@ -169,12 +171,12 @@ Nyalakan dulu sistemnya, kecuali untuk `npm test`.
 ## Batasan yang harus diakui
 
 - Blockchain tidak tahu apakah foto atau harga yang dimasukkan pertama kali itu jujur.
-- Foto yang diedit satu piksel saja dianggap foto baru, jadi lolos dari cek bukti dobel.
-- Kalau bengkel dan vendor kongkalikong, part palsu tetap bisa tercatat. Vendor juga bisa mengirim kode label lewat chat tanpa mengirim barang.
+- Foto yang diedit satu piksel saja dianggap foto baru, jadi lolos dari cek bukti ganda.
+- Kalau bengkel dan vendor bekerja sama berbuat curang, part palsu tetap bisa tercatat. Vendor juga bisa mengirim kode label lewat chat tanpa mengirim barang.
 - Label bisa dipindah ke barang lain. Sistem melacak label, bukan barangnya.
 - Kalau bengkel membatalkan part yang sudah dikirim atau diterima, sistem tidak tahu barangnya benar-benar hilang atau rusak. Pengirimannya tetap terlihat di riwayat.
 - Part yang rusak bisa dibatalkan, tapi pengembalian barang dan uangnya ke vendor tidak dicatat.
-- Nomor seri pabrik cuma dicatat sebagai keterangan, tidak dicek dobel. Cara penomoran part di bengkel belum dikonfirmasi.
+- Nomor seri pabrik hanya dicatat sebagai keterangan, tidak dicek kegandaannya. Cara penomoran part di bengkel belum dikonfirmasi.
 - Kalau adjuster ternyata pegawai asuransi, sisi asuransi memegang 3 dari 4 node.
 - Bengkel memilih adjuster dan vendor waktu mengisi form. Di dunia nyata adjuster biasanya ditunjuk asuransi.
 - Kunci vendor tersimpan tanpa password di browsernya. Riwayat browser dihapus berarti kuncinya hilang, kecuali sudah diunduh.
@@ -200,6 +202,6 @@ Nyalakan dulu sistemnya, kecuali untuk `npm test`.
 - **Halaman bilang ada kesalahan di sistem:** rinciannya ada di `data/web.log`.
 - **`npm` tidak dikenali:** tutup terminal, buka lagi setelah memasang Node.js. Kalau PowerShell menolak menjalankannya, pakai Command Prompt (`cmd`).
 - **Versi PHP atau letak foldernya berubah:** cukup pilih 1 lagi, pengaturannya ditulis ulang sendiri.
-- Jangan pindah ke Nginx. Perlindungan folder `rahasia/` memakai `.htaccess`, yang cuma dibaca Apache.
+- Jangan pindah ke Nginx. Perlindungan folder `rahasia/` memakai `.htaccess`, yang hanya dibaca Apache.
 
 Jangan pernah mengunggah folder `rahasia/` ke GitHub. Folder itu sudah dikecualikan di `.gitignore`.

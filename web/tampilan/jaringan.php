@@ -2,7 +2,7 @@
 <?php if ($besu): ?>
 <p class="pengantar">Ini blockchain <strong>konsorsium</strong>: hanya anggota yang terdaftar boleh ikut, dan blok dibuat bergantian oleh semua anggota. Tidak ada satu pihak yang memegang kendali sendiri.</p>
 <?php else: ?>
-<p class="pesan perhatian">Ini mode simulasi. Blockchain-nya cuma satu node di memori, jadi belum konsorsium. Jalankan mode Besu untuk jaringan 4 node.</p>
+<p class="pesan perhatian">Ini mode simulasi. Blockchain-nya hanya satu node di memori, jadi belum konsorsium. Jalankan mode Besu untuk jaringan 4 node.</p>
 <?php endif ?>
 <section class="kartu"><h2>Keadaan node milik pihak ini</h2><dl><dt>Blok terakhir</dt><dd><?= titik($blok) ?: '0' ?></dd>
 <?php if ($besu): ?><dt>Terhubung ke</dt><dd><?= $peer ?> node lain</dd><dt>Pembuat blok</dt><dd><?= count($validator) ?> node, minimal <?= (int) ceil(count($validator) * 2 / 3) ?> harus setuju</dd><?php endif ?>

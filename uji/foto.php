@@ -1,5 +1,5 @@
 <?php
-// Menggambar foto pengganti untuk klaim contoh, karena foto kerusakan sungguhan tidak ada. Dipanggil dari skrip/klien.js.
+// Menggambar foto pengganti untuk klaim contoh, karena foto kerusakan sungguhan tidak ada. Dipanggil dari uji/klien.js.
 declare(strict_types=1);
 
 const LEBAR = 960;
